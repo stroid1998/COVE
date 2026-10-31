@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "name": "capacity-monorepo",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "shared"
+  ],
+  "scripts": {
+    "install": "yarn install",
+    "dev:backend": "yarn workspace backend dev",
+    "dev:frontend": "yarn workspace frontend start",
+    "lint": "yarn workspaces foreach run lint",
+    "test": "yarn workspaces foreach run test"
+  }
+}
