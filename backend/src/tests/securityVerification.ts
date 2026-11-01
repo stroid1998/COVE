@@ -1,9 +1,23 @@
+import fs from 'fs';
 import assert from 'assert';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import request from 'supertest';
 import express, { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
+
+// Strict fail-closed check: .env.test must exist and be explicitly active
+const testEnvPath = path.resolve(process.cwd(), '.env.test');
+if (!fs.existsSync(testEnvPath)) {
+  console.error('FATAL: .env.test file is missing! Aborting test execution immediately to prevent falling back to development or production config.');
+  process.exit(1);
+}
+
+if (!process.env.DATABASE_URL || !process.env.DATABASE_URL.includes('/capacity_test')) {
+  console.error('FATAL: test:security must execute strictly against capacity_test! Refusing to run against:', process.env.DATABASE_URL);
+  process.exit(1);
+}
+
 import { app } from '../app.js';
 import { env } from '../config.js';
 import { sanitizeSensitivePrompt, escapeHtml } from '../utils/security.js';
@@ -363,6 +377,18 @@ async function runTests() {
   assert.ok(status429Count >= 5, `Expected 429 rate limit to trigger after 20 attempts for proxied client IP. Got ${status429Count} 429s out of 25.`);
   console.log(`   13a: Single proxied client IP (${proxiedClientIp}) across 25 requests correctly throttled with ${status429Count} HTTP 429s.`);
   console.log('✅ PASS: Rate limiter resolves req.ip via TRUST_PROXY_HOPS=1 and enforces limits per (ip, email).');
+
+  // Test 14: CORS fail-closed when CORS_ORIGINS is unset
+  console.log('\nTest 14: CORS fail-closed without wildcard reflection...');
+  const corsRes = await request(app)
+    .get('/livez')
+    .set('Origin', 'https://attacker.example.com');
+  assert.strictEqual(
+    corsRes.headers['access-control-allow-origin'],
+    undefined,
+    'CORS must never allow unconfigured origins or reflect wildcards!'
+  );
+  console.log('✅ PASS: CORS strictly fails closed and does not return wildcard Access-Control-Allow-Origin.');
 
   console.log('\n=== ALL SECURITY VERIFICATIONS PASSED ===\n');
 }

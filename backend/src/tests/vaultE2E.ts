@@ -1,7 +1,22 @@
+import fs from 'fs';
+import path from 'path';
 import http from 'http';
 import assert from 'assert';
 import { chromium } from 'playwright';
 import request from 'supertest';
+
+// Strict fail-closed check: .env.test must exist and be explicitly active
+const testEnvPath = path.resolve(process.cwd(), '.env.test');
+if (!fs.existsSync(testEnvPath)) {
+  console.error('FATAL: .env.test file is missing! Aborting test execution immediately to prevent falling back to development or production config.');
+  process.exit(1);
+}
+
+if (!process.env.DATABASE_URL || !process.env.DATABASE_URL.includes('/capacity_test')) {
+  console.error('FATAL: test:e2e must execute strictly against capacity_test! Refusing to run against:', process.env.DATABASE_URL);
+  process.exit(1);
+}
+
 import app from '../app.js';
 import { env } from '../config.js';
 import prisma from '../db/prisma.js';
