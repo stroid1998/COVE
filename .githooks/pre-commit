@@ -1,0 +1,11 @@
+#!/bin/sh
+# Cove Git Pre-Commit Hook
+# Scans staged changes for secret leaks using custom gitleaks configuration
+if command -v gitleaks >/dev/null 2>&1; then
+    gitleaks git --pre-commit --staged --redact -v
+    EXIT_CODE=$?
+    if [ $EXIT_CODE -ne 0 ]; then
+        echo "Gitleaks detected secrets in staged files. Commit rejected."
+        exit $EXIT_CODE
+    fi
+fi
