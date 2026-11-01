@@ -31,15 +31,24 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health check endpoint
-app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({
-    status: 'ok',
-    app: 'Cove Backend API',
-    version: '1.0.0',
-    mode: 'zero-error-resilient',
-    timestamp: new Date().toISOString()
-  });
+// Health check endpoint (Verifies live database connectivity)
+app.get('/api/health', async (_req: Request, res: Response) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({
+      status: 'ok',
+      database: 'connected',
+      app: 'Cove Backend API',
+      version: '1.0.0',
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(503).json({
+      status: 'degraded',
+      database: 'disconnected',
+      error: 'Database unavailable'
+    });
+  }
 });
 
 // Mount modular routes
