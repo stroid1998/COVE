@@ -1,22 +1,11 @@
-# Build stage
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY package*.json tsconfig.json ./
-COPY prisma ./prisma/
-RUN npm ci
-RUN npx prisma generate
-COPY . .
-RUN npm run build
-
-# Runtime stage
 FROM node:20-alpine
 WORKDIR /app
-ENV NODE_ENV=production
 COPY package*.json ./
 COPY prisma ./prisma/
-RUN npm ci --omit=dev
-RUN npx prisma generate
-COPY --from=builder /app/dist ./dist
+RUN npm config set fetch-retries 5 && npm config set fetch-retry-mintimeout 20000 && npm ci --omit=dev
+RUN npx --yes prisma generate
+COPY dist ./dist/
 USER node
 EXPOSE 4000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD wget -qO- http://localhost:4000/livez || exit 1
 CMD ["node", "dist/index.js"]

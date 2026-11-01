@@ -28,12 +28,8 @@ export function createRateLimiter(options: {
   }, 5 * 60 * 1000).unref();
 
   return (req: Request, res: Response, next: NextFunction): void => {
-    // Determine client IP
-    const clientIp = (
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
-      req.socket.remoteAddress ||
-      'unknown-ip'
-    ).trim();
+    // Determine client IP using Express's trust-proxy-aware req.ip
+    const clientIp = (req.ip || req.socket.remoteAddress || 'unknown-ip').trim();
 
     const now = Date.now();
     let record = ipMap.get(clientIp);

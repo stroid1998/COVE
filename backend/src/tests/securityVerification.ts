@@ -11,6 +11,8 @@ import founderRouter from '../routes/founder.js';
 import prisma from '../db/prisma.js';
 
 console.log('=== RUNNING SECURITY & VULNERABILITY VERIFICATION ===\n');
+const activeDb = process.env.DATABASE_URL || env.DATABASE_URL;
+console.log(`Database under test: ${new URL(activeDb).pathname.replace('/', '')}\n`);
 
 async function runTests() {
   // Test 1: Sanitizer stateless resilience across 100 consecutive calls
@@ -237,6 +239,9 @@ async function runTests() {
   // Test 9 (H-7 Blanket Router Guard on Founder Vault):
   console.log('\nTest 9: Blanket router-level guard on founder vault endpoints...');
   (env as any).ENABLE_FOUNDER_VAULT = 'true';
+  // Attach an endpoint that lacks route-level middleware to prove router-level blanket enforcement
+  founderRouter.get('/api/unguarded-endpoint-test', (_req, res) => res.json({ leaked: true }));
+
   const vaultRoutes = [
     { method: 'get', path: '/founder-vault/api/stats' },
     { method: 'post', path: '/founder-vault/api/update-user-tier' },
@@ -245,7 +250,8 @@ async function runTests() {
     { method: 'post', path: '/founder-vault/api/feedback/status' },
     { method: 'post', path: '/founder-vault/api/agent/chat' },
     { method: 'post', path: '/founder-vault/api/agent/confirm-action' },
-    { method: 'get', path: '/founder-vault/api/export-csv' }
+    { method: 'get', path: '/founder-vault/api/export-csv' },
+    { method: 'get', path: '/founder-vault/api/unguarded-endpoint-test' }
   ];
 
   const vaultTestApp = express();
@@ -274,11 +280,12 @@ async function runTests() {
   console.log('   10c: POST /api/ai/breakdown-task rejected with 401.');
   console.log('✅ PASS: AI and user routes strictly fail closed for unauthenticated requests.');
 
-  // Test 11 (H-9 Atomic Spark Claim Under Concurrency):
-  console.log('\nTest 11: Concurrent spark deduction preventing race conditions / double-spend...');
+  // Test 11 (Parallel Spark Deduction Under Concurrency via Real API):
+  console.log('\nTest 11: Real parallel spark consumption via POST /api/ai/parse-task (expecting [200, 429])...');
+  (env as any).ENABLE_CLOUD_AI = 'true';
   const sparkUser = await prisma.user.upsert({
     where: { email: 'spark-race-test@cove.app' },
-    update: { aiSparksRemaining: 1 },
+    update: { aiSparksRemaining: 1, subscriptionTier: 'FREE' },
     create: {
       email: 'spark-race-test@cove.app',
       passwordHash: 'dummy_hash',
@@ -289,19 +296,26 @@ async function runTests() {
     }
   });
 
-  const claimSpark = async (uId: string) => {
-    return prisma.user.updateMany({
-      where: { id: uId, aiSparksRemaining: { gt: 0 } },
-      data: { aiSparksRemaining: { decrement: 1 } }
-    });
-  };
+  const sparkToken = jwt.sign(
+    { sub: sparkUser.id, email: sparkUser.email, tokenVersion: 0 },
+    env.JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: '1h' }
+  );
 
-  const [r1, r2] = await Promise.all([claimSpark(sparkUser.id), claimSpark(sparkUser.id)]);
-  const successfulClaims = (r1.count === 1 ? 1 : 0) + (r2.count === 1 ? 1 : 0);
-  assert.strictEqual(successfulClaims, 1, `Expected exactly 1 claim to succeed, got ${successfulClaims}`);
+  const callAi = () =>
+    request(app)
+      .post('/api/ai/parse-task')
+      .set('Authorization', `Bearer ${sparkToken}`)
+      .send({ prompt: 'Review product alignment specs for 30 minutes' });
+
+  const [resA, resB] = await Promise.all([callAi(), callAi()]);
+  const statuses = [resA.status, resB.status].sort();
+  assert.deepStrictEqual(statuses, [200, 429], `Expected exactly [200, 429] under concurrent calls with 1 spark, got ${JSON.stringify(statuses)}`);
+  console.log(`   11a: Concurrent AI requests resolved to statuses [${statuses.join(', ')}]. Double-spend prevented.`);
 
   const freshSparkUser = await prisma.user.findUnique({ where: { id: sparkUser.id } });
   assert.strictEqual(freshSparkUser!.aiSparksRemaining, 0, 'aiSparksRemaining should be exactly 0');
+  (env as any).ENABLE_CLOUD_AI = 'false';
   console.log('✅ PASS: Atomic spark deduction prevents race conditions and overdrafting.');
 
   // Test 12 (H-1 & H-8 Health, Nonce CSP & In-Memory Token):
@@ -329,6 +343,22 @@ async function runTests() {
 
   (env as any).ENABLE_FOUNDER_VAULT = 'false';
   console.log('✅ PASS: Liveness, readiness, and strict CSP headers verified.');
+
+  // Test 13 (I-4 Spoofed X-Forwarded-For Rate Limiting):
+  console.log('\nTest 13: Rate limiting prevents bypass via spoofed X-Forwarded-For headers...');
+  const results: number[] = [];
+  for (let i = 0; i < 25; i++) {
+    const fakeIp = `198.51.100.${i}`;
+    const r = await request(app)
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', fakeIp)
+      .send({ email: 'nonexistent@cove.app', password: 'wrongpassword' });
+    results.push(r.status);
+  }
+  const status429Count = results.filter(s => s === 429).length;
+  assert.ok(status429Count >= 5, `Expected 429 rate limit to trigger despite rotating X-Forwarded-For. Got ${status429Count} 429s out of 25.`);
+  console.log(`   13a: Rotated X-Forwarded-For across 25 requests correctly throttled with ${status429Count} HTTP 429s.`);
+  console.log('✅ PASS: Rate limiter binds to socket IP (trust proxy: 0) and cannot be bypassed via X-Forwarded-For.');
 
   console.log('\n=== ALL SECURITY VERIFICATIONS PASSED ===\n');
 }

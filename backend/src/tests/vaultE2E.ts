@@ -1,29 +1,35 @@
 import http from 'http';
 import assert from 'assert';
 import { chromium } from 'playwright';
+import request from 'supertest';
 import app from '../app.js';
 import { env } from '../config.js';
-import { founderTelemetry } from '../routes/founder.js';
+import prisma from '../db/prisma.js';
 
 async function runE2E() {
-  console.log('=== RUNNING VAULT PLAYWRIGHT E2E & CSP VERIFICATION ===\n');
+  console.log('=== RUNNING VAULT PLAYWRIGHT E2E & REAL XSS VERIFICATION ===\n');
 
   // 1. Enable Founder Vault in config
   (env as any).ENABLE_FOUNDER_VAULT = 'true';
   const founderPasscode = env.FOUNDER_SECRET_KEY || 'MasterAuditSecretPass2026!';
   (env as any).FOUNDER_SECRET_KEY = founderPasscode;
 
-  // 2. Inject XSS payload into feedback telemetry
+  // 2. Real Attacker Vector: Register malicious user through real public API
   const xssPayload = '<img src=x onerror="window.__xss=1">';
-  founderTelemetry.feedbacks.unshift({
-    id: 'fb-xss-test',
-    userEmail: 'attacker@evil.com',
-    category: 'BUG_REPORT',
-    subject: xssPayload,
-    message: '<script>window.__xss=2</script><img src=x onerror="window.__xss=3">',
-    status: 'NEW',
-    createdAt: new Date().toISOString()
-  });
+  const evilEmail = `evil-xss-${Date.now()}@attacker.com`;
+  
+  // Clean up any previous test user
+  await prisma.user.deleteMany({ where: { email: evilEmail } });
+
+  const registerRes = await request(app)
+    .post('/api/auth/register')
+    .send({
+      email: evilEmail,
+      password: 'EvilPassword123!',
+      name: xssPayload
+    });
+  assert.strictEqual(registerRes.status, 201, `Failed to register test user with evil payload: ${JSON.stringify(registerRes.body)}`);
+  console.log(`1. Successfully registered real user via API with name: ${xssPayload}`);
 
   // 3. Start test HTTP server
   const server = http.createServer(app);
@@ -31,10 +37,10 @@ async function runE2E() {
   const address = server.address() as any;
   const port = address.port;
   const baseUrl = `http://127.0.0.1:${port}/founder-vault/`;
-  console.log(`1. Test backend started at ${baseUrl}`);
+  console.log(`2. Test backend started at ${baseUrl}`);
 
   // 4. Launch headless browser
-  console.log('2. Launching headless Chromium...');
+  console.log('3. Launching headless Chromium...');
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -59,13 +65,18 @@ async function runE2E() {
   });
 
   try {
-    // 5. Navigate to vault
-    console.log('3. Navigating to /founder-vault/...');
+    // 5. Navigate to vault and verify CSP headers
+    console.log('4. Navigating to /founder-vault/...');
     const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     assert.strictEqual(response?.status(), 200, 'Expected 200 OK for /founder-vault/');
+    
+    const cspHeader = response?.headers()['content-security-policy'] || '';
+    console.log('   Content-Security-Policy header:', cspHeader);
+    assert.ok(cspHeader.includes("style-src-attr 'unsafe-inline'"), "CSP MUST include style-src-attr 'unsafe-inline'");
+    assert.ok(cspHeader.includes("script-src 'nonce-"), "CSP MUST include script-src nonce");
 
     // 6. Fill passcode and unlock
-    console.log('4. Submitting passcode and unlocking vault...');
+    console.log('5. Submitting passcode and unlocking vault...');
     await page.fill('#secretInput', founderPasscode);
     await page.click('#unlockBtn');
 
@@ -73,35 +84,34 @@ async function runE2E() {
     await page.waitForSelector('#dashboardView', { state: 'visible', timeout: 8000 });
     console.log('   Dashboard successfully unlocked and visible.');
 
-    // 8. Click through all tabs
+    // 8. Navigate through tabs
     const tabs = ['overview', 'broadcast', 'users', 'feedback', 'agent', 'system'];
     for (const tab of tabs) {
       await page.click(`button[data-tab="${tab}"]`);
       await page.waitForTimeout(100);
     }
-    console.log('5. Navigated through all 6 dashboard tabs with zero errors.');
+    console.log('6. Navigated through all 6 dashboard tabs with zero errors.');
 
-    // 9. Return to feedback tab to ensure feedback list rendered
-    await page.click('button[data-tab="feedback"]');
-    await page.waitForSelector('#feedbackList .feedback-item', { timeout: 5000 });
+    // 9. Inspect Users tab: Real registered user table
+    await page.click('button[data-tab="users"]');
+    await page.waitForSelector('#userTableBody tr', { timeout: 5000 });
 
-    // 10. Check if XSS executed
+    // 10. Strict Verification: Assert <img src=x> did NOT render as an HTML DOM element
+    const imgElementCount = await page.locator('img[src="x"]').count();
+    assert.strictEqual(imgElementCount, 0, `CRITICAL XSS FAILURE: Found ${imgElementCount} raw <img> DOM elements from user name!`);
+    console.log(`7. Verified page.locator('img[src="x"]').count() === 0 (user.name was safely HTML-escaped, NOT an element).`);
+
+    // 11. Strict Verification: window.__xss is strictly undefined
     const xssFlag = await page.evaluate(() => (window as any).__xss);
     assert.strictEqual(xssFlag, undefined, 'CRITICAL FAILURE: window.__xss was defined! XSS executed!');
-    console.log('6. Verified window.__xss is undefined (XSS was neutralized).');
+    console.log('8. Verified window.__xss is undefined (XSS was neutralized).');
 
-    // 11. Check escaped rendering in DOM
-    const feedbackListHtml = await page.innerHTML('#feedbackList');
-    assert.ok(feedbackListHtml.includes('&lt;img src=x onerror='), 'Expected &lt;img to be escaped in feedback HTML');
-    assert.ok(!feedbackListHtml.includes('<img src=x onerror='), 'Unescaped raw <img tag found in HTML!');
-    console.log('7. Verified feedback HTML safely escaped entities: &lt;img src=x onerror=...&gt;');
-
-    // 12. Assert no page errors or CSP violations
+    // 12. Assert no uncaught page errors or CSP violations
     assert.strictEqual(pageErrors.length, 0, `Detected ${pageErrors.length} uncaught page errors: ${pageErrors.map(e => e.message).join('; ')}`);
     assert.strictEqual(cspViolations.length, 0, `Detected CSP violations: ${cspViolations.join('; ')}`);
-    console.log('8. Verified 0 page errors and 0 CSP violations.');
+    console.log('9. Verified 0 page errors and 0 CSP violations.');
 
-    console.log('\n✅ PASS: Vault UI loaded, tabs cycled, and XSS strictly prevented by escapeHtml and CSP.\n');
+    console.log('\n✅ PASS: Vault UI loaded, tabs cycled, and real API-registered user XSS strictly prevented.\n');
   } finally {
     await browser.close();
     await new Promise<void>((resolve) => server.close(() => resolve()));

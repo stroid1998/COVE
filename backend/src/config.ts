@@ -9,6 +9,7 @@ const schema = z.object({
   PORT: z.coerce.number().default(4000),
   DATABASE_URL: z.string().url('DATABASE_URL must be a valid URL'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   CORS_ORIGINS: z.string().optional(),
   ENABLE_FOUNDER_VAULT: z.enum(['true', 'false']).default('false'),
   FOUNDER_SECRET_KEY: z.string().min(16, 'FOUNDER_SECRET_KEY must be at least 16 characters').optional(),

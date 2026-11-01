@@ -242,6 +242,7 @@ router.get('/api/stats', founderAuthMiddleware, async (_req: Request, res: Respo
       select: {
         id: true,
         email: true,
+        name: true,
         subscriptionTier: true,
         xpPoints: true,
         createdAt: true,
@@ -252,6 +253,7 @@ router.get('/api/stats', founderAuthMiddleware, async (_req: Request, res: Respo
     recentUsers = rawUsers.map((u) => ({
       id: u.id,
       email: u.email,
+      name: u.name,
       subscriptionTier: u.subscriptionTier,
       xpPoints: u.xpPoints,
       createdAt: u.createdAt.toISOString(),
@@ -1292,10 +1294,11 @@ router.get('/', (_req: Request, res: Response) => {
       tbody.innerHTML = filtered.map(u => {
         const tierClass = u.subscriptionTier === 'LIFETIME' ? 'tier-lifetime' : u.subscriptionTier === 'PREMIUM' ? 'tier-premium' : 'tier-free';
         const dateStr = new Date(u.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+        const safeName = escapeHtml(u.name || '');
         const safeEmail = escapeHtml(u.email);
         const encodedEmail = encodeURIComponent(u.email);
         return '<tr>' +
-          '<td><b>' + safeEmail + '</b></td>' +
+          '<td>' + (safeName ? '<span class="user-name">' + safeName + '</span><br>' : '') + '<b>' + safeEmail + '</b></td>' +
           '<td><span class="tier-badge ' + tierClass + '">' + escapeHtml(u.subscriptionTier) + '</span></td>' +
           '<td>+' + Number(u.xpPoints || 0) + ' XP</td>' +
           '<td>' + Number(u.taskCount || 0) + ' tasks</td>' +

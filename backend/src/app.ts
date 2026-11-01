@@ -1,5 +1,6 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import { env } from './config.js';
 import authRouter from './routes/auth.js';
 import tasksRouter from './routes/tasks.js';
@@ -11,12 +12,16 @@ import prisma from './db/prisma.js';
 
 export const app = express();
 
-// Configure trusted proxy for accurate client IP resolution behind load balancers/reverse proxies
-app.set('trust proxy', 1);
+// Configure trusted proxy hops (0 by default to prevent client spoofing via X-Forwarded-For)
+app.set('trust proxy', env.TRUST_PROXY_HOPS);
+app.disable('x-powered-by');
 
-// Enable CORS for Expo / React Native
+// Global security headers via Helmet (vault provides its own granular nonce-based CSP)
+app.use(helmet({ contentSecurityPolicy: false }));
+
+// Enforce fail-closed CORS (reject all origins unless explicitly configured via CORS_ORIGINS)
 app.use(cors({
-  origin: env.CORS_ORIGINS?.split(',') || '*',
+  origin: env.CORS_ORIGINS ? env.CORS_ORIGINS.split(',') : false,
   methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
