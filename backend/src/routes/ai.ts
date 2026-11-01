@@ -4,7 +4,7 @@ import { prisma } from '../db/prisma.js';
 import { validateBody } from '../middleware/validate.js';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth.js';
 import { parseAiTaskSchema, breakdownTaskSchema } from '../types/index.js';
-import { parseTaskWithGemini, parseTaskWithLocalNlp, breakdownTaskWithGemini, breakdownTaskWithLocalRules } from '../services/gemini.js';
+import { parseTaskWithGemini, parseTaskWithLocalNlp, breakdownTaskWithGemini, breakdownTaskWithLocalRules, ProviderNetworkError } from '../services/gemini.js';
 import { sanitizeSensitivePrompt, detectAdversarialPrompt } from '../utils/security.js';
 
 const router = Router();
@@ -28,19 +28,6 @@ router.post('/parse-task', validateBody(parseAiTaskSchema), async (req: Authenti
       res.status(400).json({
         success: false,
         error: 'Prompt exceeds maximum allowed length of 500 characters'
-      });
-      return;
-    }
-
-    // 1. Guests receive ZERO server-side Gemini AI (100% processed via deterministic on-device NLP)
-    // Completely closes the free-money account-farming loop
-    if (req.user?.isGuest) {
-      const safeParsed = parseTaskWithLocalNlp(prompt, referenceDate);
-      res.json({
-        success: true,
-        data: safeParsed,
-        aiSparksRemaining: 0,
-        message: 'Task parsed via offline deterministic local engine (Guest Tier)'
       });
       return;
     }
@@ -97,12 +84,14 @@ router.post('/parse-task', validateBody(parseAiTaskSchema), async (req: Authenti
       try {
         parsedTask = await parseTaskWithGemini(privacyPreservingPrompt, referenceDate);
       } catch (parseError) {
-        console.warn('[AI Parse Error, refunding spark and using local fallback]:', parseError);
-        if (didConsumeSpark) {
+        if (parseError instanceof ProviderNetworkError && didConsumeSpark) {
+          console.warn('[Gemini Network/Provider Outage: Refunding Spark]');
           await prisma.user.update({
             where: { id: userId },
             data: { aiSparksRemaining: { increment: 1 } }
           });
+        } else {
+          console.warn('[Gemini Parse Error: No refund for non-network failures]:', parseError);
         }
         parsedTask = parseTaskWithLocalNlp(prompt, referenceDate);
       }
@@ -148,7 +137,7 @@ router.post('/breakdown-task', validateBody(breakdownTaskSchema), async (req: Au
     const { sanitized } = sanitizeSensitivePrompt(title);
     let steps: string[] = [];
 
-    if (req.user?.isGuest || env.ENABLE_CLOUD_AI !== 'true') {
+    if (env.ENABLE_CLOUD_AI !== 'true') {
       steps = breakdownTaskWithLocalRules(title, category);
     } else {
       try {

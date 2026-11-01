@@ -119,6 +119,13 @@ export function parseTaskWithLocalNlp(prompt: string, referenceDate: Date = new 
   };
 }
 
+export class ProviderNetworkError extends Error {
+  constructor(message: string, public cause?: unknown) {
+    super(message);
+    this.name = 'ProviderNetworkError';
+  }
+}
+
 export async function parseTaskWithGemini(
   prompt: string,
   referenceDate: Date = new Date()
@@ -183,19 +190,30 @@ Rules:
 
     const sanitizedPrompt = prompt.replace(/<{2,}/g, '').replace(/>{2,}/g, '').trim();
 
-    const result = await model.generateContent([
-      { text: systemPrompt },
-      { text: `<<<USER_UNTRUSTED_INPUT>>>\n${sanitizedPrompt}\n<<<END_USER_UNTRUSTED_INPUT>>>` }
-    ]);
+    let result;
+    try {
+      result = await model.generateContent([
+        { text: systemPrompt },
+        { text: `<<<USER_UNTRUSTED_INPUT>>>\n${sanitizedPrompt}\n<<<END_USER_UNTRUSTED_INPUT>>>` }
+      ]);
+    } catch (networkError) {
+      throw new ProviderNetworkError('Gemini API provider or network failure', networkError);
+    }
 
     const responseText = result.response.text();
     if (!responseText) {
-      throw new Error('Empty response from Gemini');
+      throw new ProviderNetworkError('Empty response from Gemini provider');
     }
 
     // Clean potential markdown code blocks before JSON parsing
     const cleanedJson = responseText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-    const rawParsed = JSON.parse(cleanedJson);
+    let rawParsed: any;
+    try {
+      rawParsed = JSON.parse(cleanedJson);
+    } catch {
+      // Prompt caused non-JSON output: Provider executed, no refund
+      return parseTaskWithLocalNlp(prompt, referenceDate);
+    }
 
     // Strict Zod schema validation: strips injected unexpected fields and enforces type bounds
     const zodResult = geminiTaskOutputSchema.safeParse(rawParsed);
@@ -216,8 +234,10 @@ Rules:
       confidenceNotes: 'Parsed securely by Gemini Flash-Lite'
     };
   } catch (error) {
+    if (error instanceof ProviderNetworkError) {
+      throw error;
+    }
     console.warn('[Gemini AI Parse Failed - Falling back to local NLP engine]:', error);
-    // Never crash: seamlessly fall back to local rule-based NLP engine
     return parseTaskWithLocalNlp(prompt, referenceDate);
   }
 }
