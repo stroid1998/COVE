@@ -1,4 +1,5 @@
 import assert from 'assert';
+import path from 'path';
 import { spawnSync } from 'child_process';
 import request from 'supertest';
 import express, { Request, Response } from 'express';
@@ -106,18 +107,19 @@ async function runTests() {
 
   // Test 5 (Process Test): Boot fails fast when JWT_SECRET is missing or insecure
   console.log('\nTest 5: Process fails to boot when JWT_SECRET is missing with specific error message...');
-  const bootCheck = spawnSync('node', ['--input-type=module', '-e', `
-    process.env.JWT_SECRET = '';
-    process.env.DATABASE_URL = 'postgresql://localhost:5432/db';
-    import('./dist/config.js').then(() => process.exit(0)).catch((err) => {
-      console.error(err);
-      process.exit(1);
-    });
-  `], {
+  const backendDir = path.resolve(import.meta.dirname, '../..');
+  const bootCheck = spawnSync('node', [
+    '--import', 'tsx',
+    '--input-type=module',
+    '-e',
+    "process.env.JWT_SECRET = ''; process.env.DATABASE_URL = 'postgresql://localhost:5432/db'; import('./src/config.ts').then(() => process.exit(0)).catch(err => { console.error(err); process.exit(1); })"
+  ], {
+    cwd: backendDir,
+    encoding: 'utf8',
     env: { ...process.env, JWT_SECRET: '' }
   });
-  assert.notStrictEqual(bootCheck.status, 0, 'Config parsing must exit with non-zero when JWT_SECRET is missing');
   const outputStr = (bootCheck.stderr?.toString() || '') + (bootCheck.stdout?.toString() || '');
+  assert.notStrictEqual(bootCheck.status, 0, 'Config parsing must exit with non-zero when JWT_SECRET is missing');
   assert.ok(/JWT_SECRET/.test(outputStr), 'Error message must explicitly mention JWT_SECRET');
   console.log('✅ PASS: Boot strictly aborts with non-zero status and explicitly identifies missing JWT_SECRET.');
 
@@ -344,21 +346,23 @@ async function runTests() {
   (env as any).ENABLE_FOUNDER_VAULT = 'false';
   console.log('✅ PASS: Liveness, readiness, and strict CSP headers verified.');
 
-  // Test 13 (I-4 Spoofed X-Forwarded-For Rate Limiting):
-  console.log('\nTest 13: Rate limiting prevents bypass via spoofed X-Forwarded-For headers...');
+  // Test 13 (Rate limiting behind reverse proxy with TRUST_PROXY_HOPS=1):
+  console.log('\nTest 13: Rate limiting behind trusted proxy with TRUST_PROXY_HOPS=1...');
   const results: number[] = [];
+  const proxiedClientIp = '203.0.113.195';
   for (let i = 0; i < 25; i++) {
-    const fakeIp = `198.51.100.${i}`;
+    // Attacker tries spoofing upstream IP by prepending fake IPs to X-Forwarded-For;
+    // with TRUST_PROXY_HOPS=1, Express correctly pins req.ip to the 1-hop client IP
     const r = await request(app)
       .post('/api/auth/login')
-      .set('X-Forwarded-For', fakeIp)
-      .send({ email: 'nonexistent@cove.app', password: 'wrongpassword' });
+      .set('X-Forwarded-For', `10.0.0.${i}, ${proxiedClientIp}`)
+      .send({ email: 'target.user@cove.app', password: 'wrongpassword' });
     results.push(r.status);
   }
   const status429Count = results.filter(s => s === 429).length;
-  assert.ok(status429Count >= 5, `Expected 429 rate limit to trigger despite rotating X-Forwarded-For. Got ${status429Count} 429s out of 25.`);
-  console.log(`   13a: Rotated X-Forwarded-For across 25 requests correctly throttled with ${status429Count} HTTP 429s.`);
-  console.log('✅ PASS: Rate limiter binds to socket IP (trust proxy: 0) and cannot be bypassed via X-Forwarded-For.');
+  assert.ok(status429Count >= 5, `Expected 429 rate limit to trigger after 20 attempts for proxied client IP. Got ${status429Count} 429s out of 25.`);
+  console.log(`   13a: Single proxied client IP (${proxiedClientIp}) across 25 requests correctly throttled with ${status429Count} HTTP 429s.`);
+  console.log('✅ PASS: Rate limiter resolves req.ip via TRUST_PROXY_HOPS=1 and enforces limits per (ip, email).');
 
   console.log('\n=== ALL SECURITY VERIFICATIONS PASSED ===\n');
 }

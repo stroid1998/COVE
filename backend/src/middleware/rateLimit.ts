@@ -12,8 +12,9 @@ export function createRateLimiter(options: {
   windowMs: number;
   maxRequests: number;
   message?: string;
+  keyGenerator?: (req: Request) => string;
 }) {
-  const { windowMs, maxRequests, message = 'Too many requests. Please try again later.' } = options;
+  const { windowMs, maxRequests, message = 'Too many requests. Please try again later.', keyGenerator } = options;
   const ipMap = new Map<string, RateLimitRecord>();
 
   // Periodic cleanup every 5 minutes to prevent memory leaks
@@ -28,8 +29,8 @@ export function createRateLimiter(options: {
   }, 5 * 60 * 1000).unref();
 
   return (req: Request, res: Response, next: NextFunction): void => {
-    // Determine client IP using Express's trust-proxy-aware req.ip
-    const clientIp = (req.ip || req.socket.remoteAddress || 'unknown-ip').trim();
+    const rateLimitKey = keyGenerator ? keyGenerator(req) : (req.ip || req.socket.remoteAddress || 'unknown-ip').trim();
+    const clientIp = rateLimitKey;
 
     const now = Date.now();
     let record = ipMap.get(clientIp);

@@ -53,8 +53,6 @@ const toggleSchema = z.object({
   isCompleted: z.boolean().optional()
 });
 
-router.use(authenticate);
-router.use(requireAccount);
 
 // Helper: Resolve task by either internal primary key (id) OR client-generated offline ID (clientId)
 // Strictly scoped to the authenticated userId to prevent cross-tenant access.

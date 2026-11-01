@@ -12,8 +12,13 @@ const router = Router();
 
 const authRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15-minute sliding window
-  maxRequests: 20,           // 20 requests per IP per window
-  message: 'Too many authentication attempts. Please pause for a few minutes.'
+  maxRequests: 20,           // 20 requests per (IP, email) per window
+  message: 'Too many authentication attempts. Please pause for a few minutes.',
+  keyGenerator: (req) => {
+    const ip = (req.ip || req.socket.remoteAddress || 'unknown-ip').trim();
+    const email = req.body?.email ? String(req.body.email).toLowerCase().trim() : '';
+    return email ? `${ip}:${email}` : ip;
+  }
 });
 
 const GUEST_DOMAIN = '@guest.cove.app';
