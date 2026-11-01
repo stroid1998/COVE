@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delete Account & Data — Capacity</title>
+  <style>
+    :root {
+      --bg: #121417;
+      --card-bg: #1c1f24;
+      --text: #e6e8ec;
+      --muted: #9ba1a6;
+      --accent: #6ee7b7;
+      --danger: #ef4444;
+      --border: #2e343d;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 640px;
+      margin: 40px auto;
+      padding: 32px 24px;
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    h1 {
+      color: #ffffff;
+      font-size: 1.75rem;
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+    p {
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .warning-box {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 16px;
+      border-radius: 8px;
+      color: #fca5a5;
+      font-size: 0.9rem;
+      margin-bottom: 24px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+    input[type="email"], input[type="password"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      background: #121417;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus {
+      border-color: var(--accent);
+    }
+    .btn-delete {
+      width: 100%;
+      background: var(--danger);
+      color: #ffffff;
+      border: none;
+      padding: 14px;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn-delete:hover {
+      opacity: 0.9;
+    }
+    .btn-delete:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #status-msg {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 6px;
+      display: none;
+      font-size: 0.95rem;
+    }
+    .msg-success {
+      background: rgba(110, 231, 183, 0.15);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+    .msg-error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+    }
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      text-align: center;
+      color: var(--muted);
+    }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Delete Account & All Data</h1>
+    <p>In compliance with Apple App Store Guideline 5.1.1(v) and Google Play Data Safety policies, you can permanently erase your account and all stored tasks at any time.</p>
+
+    <div class="warning-box">
+      <strong>Permanent Action:</strong> Once confirmed, your account, synced tasks, schedule configurations, and profile records are irrevocably deleted from our database.
+    </div>
+
+    <form id="delete-form">
+      <div class="form-group">
+        <label for="email">Account Email</label>
+        <input type="email" id="email" required placeholder="your.email@example.com" />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Account Password</label>
+        <input type="password" id="password" required placeholder="••••••••" />
+      </div>
+
+      <button type="submit" id="submit-btn" class="btn-delete">Permanently Erase My Account & Data</button>
+    </form>
+
+    <div id="status-msg"></div>
+
+    <footer>
+      <p>&copy; 2026 Capacity Planner &bull; <a href="/privacy">Privacy Policy</a> &bull; <a href="/terms">Terms</a></p>
+    </footer>
+  </div>
+
+  <script>
+    const form = document.getElementById('delete-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const statusMsg = document.getElementById('status-msg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!confirm("Are you completely sure you want to permanently delete your account and all associated tasks? This cannot be undone.")) {
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Processing deletion...";
+      statusMsg.style.display = "none";
+
+      try {
+        // Authenticate user to obtain short-lived token for authorized deletion
+        const loginRes = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const loginData = await loginRes.json();
+
+        if (!loginRes.ok || !loginData.token) {
+          throw new Error(loginData.error || "Authentication failed. Please verify your email and password.");
+        }
+
+        // Perform user account deletion
+        const deleteRes = await fetch('/api/user', {
+          method: 'DELETE',
+          headers: {
+            'Authorization': 'Bearer ' + loginData.token,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!deleteRes.ok) {
+          const deleteData = await deleteRes.json();
+          throw new Error(deleteData.error || "Failed to process erasure request.");
+        }
+
+        statusMsg.className = "msg-success";
+        statusMsg.innerHTML = "<strong>Success:</strong> Your account and all associated tasks have been permanently deleted from our servers.";
+        statusMsg.style.display = "block";
+        form.reset();
+        submitBtn.style.display = "none";
+      } catch (err) {
+        statusMsg.className = "msg-error";
+        statusMsg.textContent = err.message || "An unexpected error occurred.";
+        statusMsg.style.display = "block";
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Permanently Erase My Account & Data";
+      }
+    });
+  </script>
+</body>
+</html>

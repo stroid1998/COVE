@@ -9,6 +9,9 @@ import aiRouter from './routes/ai.js';
 import founderRouter from './routes/founder.js';
 import { authenticate, requireAccount } from './middleware/auth.js';
 import prisma from './db/prisma.js';
+import path from 'path';
+
+const publicDir = path.resolve(process.cwd(), 'public');
 
 export const app = express();
 
@@ -80,6 +83,12 @@ app.get(['/readyz', '/api/health'], async (_req: Request, res: Response) => {
     });
   }
 });
+
+// Public Legal & Store Compliance Web Pages
+app.use(express.static(publicDir));
+app.get('/privacy', (_req: Request, res: Response) => res.sendFile(path.join(publicDir, 'privacy.html')));
+app.get('/terms', (_req: Request, res: Response) => res.sendFile(path.join(publicDir, 'terms.html')));
+app.get('/delete-account', (_req: Request, res: Response) => res.sendFile(path.join(publicDir, 'delete-account.html')));
 
 // Mount modular routes
 app.use('/api/auth', authRouter);

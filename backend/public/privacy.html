@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — Capacity</title>
+  <style>
+    :root {
+      --bg: #121417;
+      --card-bg: #1c1f24;
+      --text: #e6e8ec;
+      --muted: #9ba1a6;
+      --accent: #6ee7b7;
+      --border: #2e343d;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 820px;
+      margin: 40px auto;
+      padding: 24px;
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    h1, h2, h3 {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    h1 {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      background: rgba(110, 231, 183, 0.15);
+      color: var(--accent);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    .disclaimer-box {
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 4px solid var(--accent);
+      padding: 16px;
+      margin: 24px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="badge">Effective Date: November 2026</div>
+    <h1>Privacy Policy</h1>
+    
+    <div class="disclaimer-box">
+      <strong>Non-Medical Disclaimer:</strong> Capacity is a personal productivity, task pacing, and daily energy management application. It is not a medical device, and is not designed to diagnose, treat, prevent, or cure any disease or condition.
+    </div>
+
+    <h2>1. Our Privacy First Philosophy</h2>
+    <p>Capacity was built with privacy and calm at its core. By default, Capacity operates entirely on your physical device in <strong>Guest Mode</strong> without collecting personal identifiable information or sending your daily tasks over the network.</p>
+
+    <h2>2. Data Collection and Usage</h2>
+    <h3>A. Guest Mode (Default)</h3>
+    <ul>
+      <li><strong>Local Storage:</strong> All tasks, schedules, energy estimates, and preferences stay on your device's encrypted local storage.</li>
+      <li><strong>Zero Account Tracking:</strong> You do not need to provide an email, phone number, name, or payment card to use the app in Guest Mode.</li>
+    </ul>
+
+    <h3>B. Registered Account Mode (Optional Cross-Device Sync)</h3>
+    <p>If you choose to create an account to synchronize your commitments across multiple devices:</p>
+    <ul>
+      <li><strong>Account Credentials:</strong> We store your email address and an encrypted salted password hash (Argon2id) to verify your identity.</li>
+      <li><strong>Task Data:</strong> Your task titles, dates, and completion status are transmitted over encrypted TLS connections and stored in our database under strictly isolated user tenants.</li>
+    </ul>
+
+    <h3>C. Offline & Local Health Shield</h3>
+    <p>Sensitive routines like medication reminders and hydration are classified locally on your device using an offline deterministic parser. Task inputs matching health routines or personal distress patterns are <strong>never</strong> transmitted to third-party cloud AI providers.</p>
+
+    <h2>3. Data Sharing & Third Parties</h2>
+    <p>We do not sell, rent, monetize, or broker your personal information. We do not integrate third-party ad networks or behavioral advertising trackers.</p>
+
+    <h2>4. Data Retention and Deletion</h2>
+    <p>You have full ownership of your data at all times:</p>
+    <ul>
+      <li><strong>In-App Deletion:</strong> Tap <em>Settings &rarr; Delete Account & Wipe Local Data</em> to erase your account and all associated tasks instantly from both your device and cloud servers.</li>
+      <li><strong>Web Deletion Portal:</strong> You can submit a deletion request anytime at our public web portal: <a href="/delete-account">https://capacity.app/delete-account</a>.</li>
+    </ul>
+
+    <h2>5. Contact Us</h2>
+    <p>If you have questions about this policy or your personal data, contact us at:</p>
+    <p><strong>Email:</strong> <a href="mailto:support@capacity.app">support@capacity.app</a></p>
+
+    <footer>
+      <div>&copy; 2026 Capacity Planner. All rights reserved.</div>
+      <div>
+        <a href="/terms">Terms of Service</a> &bull; 
+        <a href="/delete-account">Account Deletion</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
