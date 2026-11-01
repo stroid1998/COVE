@@ -24,3 +24,9 @@ yarn-error.log*
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Security & Audit Artifacts
+code_review/
+*.zip
+*REVIEW*
+.gitleaksignore
