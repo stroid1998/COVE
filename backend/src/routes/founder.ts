@@ -461,9 +461,13 @@ router.get('/public/announcement', (_req: Request, res: Response) => {
 
 // 9. Serve the Self-Contained, Completely Isolated Founder Command Center
 router.get('/', (_req: Request, res: Response) => {
+  const nonce = crypto.randomBytes(16).toString('base64');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self';");
+  res.setHeader(
+    'Content-Security-Policy',
+    `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none';`
+  );
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
   const html = `<!DOCTYPE html>
@@ -472,7 +476,7 @@ router.get('/', (_req: Request, res: Response) => {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>COVE • Founder Command Center</title>
-  <style>
+  <style nonce="${nonce}">
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     
     :root {
@@ -709,13 +713,13 @@ router.get('/', (_req: Request, res: Response) => {
     <!-- AUTHENTICATION VIEW -->
     <div id="loginView" class="login-overlay">
       <div class="login-card">
-        <button id="loginThemeBtn" class="login-theme-btn" onclick="toggleTheme()">☀️ Light Mode</button>
+        <button id="loginThemeBtn" class="login-theme-btn" data-action="toggle-theme">☀️ Light Mode</button>
         <div class="icon-lock">🔐</div>
         <h2>COVE Command Center</h2>
         <p>Isolated owner management portal for COVE. Enter your Master Founder Key to unlock.</p>
         <div id="loginError" class="error-msg"></div>
-        <input type="password" id="secretInput" class="input-field" placeholder="Master Founder Key" onkeydown="if(event.key==='Enter') doLogin()">
-        <button id="unlockBtn" class="btn-primary" onclick="doLogin()">Unlock Vault</button>
+        <input type="password" id="secretInput" class="input-field" placeholder="Master Founder Key">
+        <button id="unlockBtn" class="btn-primary" data-action="do-login">Unlock Vault</button>
       </div>
     </div>
 
@@ -735,20 +739,20 @@ router.get('/', (_req: Request, res: Response) => {
             <div class="status-pulse"></div>
             <span>LIVE & HEALTHY</span>
           </div>
-          <button id="themeToggleBtn" class="btn-top" onclick="toggleTheme()">☀️ Light Mode</button>
-          <button class="btn-top" onclick="exportAuditCsv()">📥 Export CSV</button>
-          <button class="btn-top" onclick="doLogout()">Lock Vault</button>
+          <button id="themeToggleBtn" class="btn-top" data-action="toggle-theme">☀️ Light Mode</button>
+          <button class="btn-top" data-action="export-csv">📥 Export CSV</button>
+          <button class="btn-top" data-action="do-logout">Lock Vault</button>
         </div>
       </div>
 
       <!-- Interactive Tab Buttons -->
       <div class="nav-tabs">
-        <button class="tab-btn active" onclick="switchTab('overview')">📊 Overview & Revenue</button>
-        <button class="tab-btn" onclick="switchTab('broadcast')">📢 Live Broadcast & Controls</button>
-        <button class="tab-btn" onclick="switchTab('users')">👥 User Directory & VIP Grants</button>
-        <button class="tab-btn" onclick="switchTab('feedback')">📬 Customer Queries & Feedback</button>
-        <button class="tab-btn" onclick="switchTab('agent')">🤖 AI Co-Founder Copilot</button>
-        <button class="tab-btn" onclick="switchTab('system')">🩺 System Vitals & Health</button>
+        <button class="tab-btn active" data-tab="overview">📊 Overview & Revenue</button>
+        <button class="tab-btn" data-tab="broadcast">📢 Live Broadcast & Controls</button>
+        <button class="tab-btn" data-tab="users">👥 User Directory & VIP Grants</button>
+        <button class="tab-btn" data-tab="feedback">📬 Customer Queries & Feedback</button>
+        <button class="tab-btn" data-tab="agent">🤖 AI Co-Founder Copilot</button>
+        <button class="tab-btn" data-tab="system">🩺 System Vitals & Health</button>
       </div>
 
       <!-- TAB 1: OVERVIEW & REVENUE -->
@@ -793,11 +797,11 @@ router.get('/', (_req: Request, res: Response) => {
           <!-- Quick Command Chips -->
           <p style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;font-weight:600;letter-spacing:0.5px;">⚡ TAP ANY COMMAND OR TYPE BELOW:</p>
           <div class="chips-row">
-            <button class="chip-btn" onclick="sendAgentChip('Give me a full executive briefing on revenue, pacing, and system health.')">💡 Executive Briefing</button>
-            <button class="chip-btn" onclick="sendAgentChip('Summarize all customer feedback and bug reports from today.')">📬 Summarize Feedback</button>
-            <button class="chip-btn" onclick="sendAgentChip('Check AI cloud costs and local NLP savings.')">💸 AI Cost & Savings</button>
-            <button class="chip-btn" onclick="sendAgentChip('Broadcast announcement: Patch v1.0.1 is live with 1-tap routines!')">📢 Broadcast Patch</button>
-            <button class="chip-btn" onclick="sendAgentChip('Switch AI gateway to 100% offline mode.')">🛡️ Zero Cloud Cost</button>
+            <button class="chip-btn" data-chip="Give me a full executive briefing on revenue, pacing, and system health.">💡 Executive Briefing</button>
+            <button class="chip-btn" data-chip="Summarize all customer feedback and bug reports from today.">📬 Summarize Feedback</button>
+            <button class="chip-btn" data-chip="Check AI cloud costs and local NLP savings.">💸 AI Cost & Savings</button>
+            <button class="chip-btn" data-chip="Broadcast announcement: Patch v1.0.1 is live with 1-tap routines!">📢 Broadcast Patch</button>
+            <button class="chip-btn" data-chip="Switch AI gateway to 100% offline mode.">🛡️ Zero Cloud Cost</button>
           </div>
 
           <!-- Live Chat Stream Box -->
@@ -813,8 +817,8 @@ router.get('/', (_req: Request, res: Response) => {
 
           <!-- Chat Input Row -->
           <div class="chat-input-row">
-            <input type="text" id="overviewAgentInput" class="input-field" style="margin-bottom:0;font-size:14px;" placeholder="Instruct your AI Co-Founder (e.g. 'gift pro to ...', 'vitals', 'broadcast: ...')..." onkeydown="if(event.key==='Enter') sendAgentMessage()">
-            <button class="btn-primary" style="width:auto;padding:0 22px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="sendAgentMessage()">Send Instruction ➔</button>
+            <input type="text" id="overviewAgentInput" class="input-field" style="margin-bottom:0;font-size:14px;" placeholder="Instruct your AI Co-Founder (e.g. 'gift pro to ...', 'vitals', 'broadcast: ...')...">
+            <button class="btn-primary" style="width:auto;padding:0 22px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;" data-action="send-agent">Send Instruction ➔</button>
           </div>
         </div>
 
@@ -854,10 +858,10 @@ router.get('/', (_req: Request, res: Response) => {
           <div class="card">
             <div class="card-title">⚡ Founder Quick Actions</div>
             <div style="display: flex; flex-direction: column; gap: 10px;">
-              <button class="btn-top" style="justify-content: center; padding: 12px;" onclick="switchTab('broadcast')">📢 Post New Live Announcement</button>
-              <button class="btn-top" style="justify-content: center; padding: 12px;" onclick="switchTab('users')">⭐ Grant Lifetime Pass to User</button>
-              <button class="btn-top" style="justify-content: center; padding: 12px;" onclick="exportAuditCsv()">📥 Download CSV System Audit</button>
-              <button class="btn-top" style="justify-content: center; padding: 12px;" onclick="switchTab('feedback')">📬 Review Customer Inquiries (<span id="quickFeedbackCount">3</span>)</button>
+              <button class="btn-top" style="justify-content: center; padding: 12px;" data-tab="broadcast">📢 Post New Live Announcement</button>
+              <button class="btn-top" style="justify-content: center; padding: 12px;" data-tab="users">⭐ Grant Lifetime Pass to User</button>
+              <button class="btn-top" style="justify-content: center; padding: 12px;" data-action="export-csv">📥 Download CSV System Audit</button>
+              <button class="btn-top" style="justify-content: center; padding: 12px;" data-tab="feedback">📬 Review Customer Inquiries (<span id="quickFeedbackCount">3</span>)</button>
             </div>
           </div>
         </div>
@@ -881,18 +885,18 @@ router.get('/', (_req: Request, res: Response) => {
           <!-- Template Chips -->
           <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600;">1-TAP TEMPLATES:</p>
           <div class="chips-row">
-            <button class="chip-btn" onclick="applyTemplate('🚀 Patch v1.0.1 is live! Tap to refresh and enjoy the new 1-tap routines.')">🚀 Patch v1.0.1 Live</button>
-            <button class="chip-btn" onclick="applyTemplate('⚙️ Cloud sync performing 5m scheduled maintenance. Offline mode fully active.')">⚙️ 5m Maintenance</button>
-            <button class="chip-btn" onclick="applyTemplate('🏝️ Welcome Beta Testers! All natural language input is 100% free and unmetered.')">🏝️ Beta Welcome</button>
-            <button class="chip-btn" onclick="applyTemplate('💡 ADHD Tip: Struggling to start? Tap 🌅 Morning Launchpad in your Universal Inbox.')">💡 ADHD Launch Tip</button>
+            <button class="chip-btn" data-template="🚀 Patch v1.0.1 is live! Tap to refresh and enjoy the new 1-tap routines.">🚀 Patch v1.0.1 Live</button>
+            <button class="chip-btn" data-template="⚙️ Cloud sync performing 5m scheduled maintenance. Offline mode fully active.">⚙️ 5m Maintenance</button>
+            <button class="chip-btn" data-template="🏝️ Welcome Beta Testers! All natural language input is 100% free and unmetered.">🏝️ Beta Welcome</button>
+            <button class="chip-btn" data-template="💡 ADHD Tip: Struggling to start? Tap 🌅 Morning Launchpad in your Universal Inbox.">💡 ADHD Launch Tip</button>
           </div>
 
           <!-- Input Row -->
           <input type="text" id="announcementInput" class="input-field" placeholder="Type your custom announcement text here..." style="font-size: 15px;">
           
           <div style="display: flex; gap: 10px;">
-            <button class="btn-primary" style="flex: 2;" onclick="setAnnouncement()">🚀 Publish Live Broadcast</button>
-            <button class="btn-top" style="flex: 1; justify-content: center;" onclick="clearAnnouncement()">❌ Clear Banner</button>
+            <button class="btn-primary" style="flex: 2;" data-action="set-announcement">🚀 Publish Live Broadcast</button>
+            <button class="btn-top" style="flex: 1; justify-content: center;" data-action="clear-announcement">❌ Clear Banner</button>
           </div>
         </div>
 
@@ -902,7 +906,7 @@ router.get('/', (_req: Request, res: Response) => {
           <div class="grid-kpi" style="margin-bottom: 0;">
             <div class="kpi-card">
               <div class="kpi-title">AI Cloud Gateway Mode</div>
-              <select id="configAiMode" class="input-field" style="margin-bottom: 10px;" onchange="updateRemoteConfig()">
+              <select id="configAiMode" class="input-field config-change-input" style="margin-bottom: 10px;">
                 <option value="BALANCED">Balanced (Local NLP + Cloud Fallback)</option>
                 <option value="OFFLINE_ONLY">100% Offline (Zero Cloud Cost)</option>
                 <option value="ALWAYS_CLOUD">Always Cloud (Maximum Detail)</option>
@@ -912,7 +916,7 @@ router.get('/', (_req: Request, res: Response) => {
 
             <div class="kpi-card">
               <div class="kpi-title">Referral Reward Bounty</div>
-              <select id="configBounty" class="input-field" style="margin-bottom: 10px;" onchange="updateRemoteConfig()">
+              <select id="configBounty" class="input-field config-change-input" style="margin-bottom: 10px;">
                 <option value="250">+250 Restored Energy XP</option>
                 <option value="500">+500 Restored Energy XP</option>
                 <option value="1000">+1000 Restored Energy XP (Holiday Boost)</option>
@@ -922,7 +926,7 @@ router.get('/', (_req: Request, res: Response) => {
 
             <div class="kpi-card">
               <div class="kpi-title">Maintenance Switch</div>
-              <select id="configMaintenance" class="input-field" style="margin-bottom: 10px;" onchange="updateRemoteConfig()">
+              <select id="configMaintenance" class="input-field config-change-input" style="margin-bottom: 10px;">
                 <option value="false">Normal Operations (Live Sync)</option>
                 <option value="true">Maintenance Mode (Pause Remote Sync)</option>
               </select>
@@ -944,7 +948,7 @@ router.get('/', (_req: Request, res: Response) => {
               <option value="PREMIUM">Monthly Pro</option>
               <option value="FREE">Free Tier</option>
             </select>
-            <button class="btn-primary" style="width: auto; padding: 0 20px; white-space: nowrap;" onclick="grantProAccess()">Apply Status</button>
+            <button class="btn-primary" style="width: auto; padding: 0 20px; white-space: nowrap;" data-action="grant-pro">Apply Status</button>
           </div>
         </div>
 
@@ -952,7 +956,7 @@ router.get('/', (_req: Request, res: Response) => {
         <div class="card">
           <div class="card-title">
             <span>👥 Customer Accounts & Subscriptions</span>
-            <input type="text" id="userSearchInput" class="input-field" style="width: 220px; margin-bottom: 0; padding: 8px 12px; font-size: 12px;" placeholder="🔍 Search email..." oninput="filterUsersTable()">
+            <input type="text" id="userSearchInput" class="input-field" style="width: 220px; margin-bottom: 0; padding: 8px 12px; font-size: 12px;" placeholder="🔍 Search email...">
           </div>
           <div class="table-wrap">
             <table>
@@ -984,10 +988,10 @@ router.get('/', (_req: Request, res: Response) => {
 
           <!-- Category Filter Pills -->
           <div class="filter-pills">
-            <button class="filter-pill active" onclick="filterFeedback('ALL', this)">All</button>
-            <button class="filter-pill" onclick="filterFeedback('NEURO_FEEDBACK', this)">🧠 Neuro Feedback</button>
-            <button class="filter-pill" onclick="filterFeedback('FEATURE_REQUEST', this)">💡 Feature Ideas</button>
-            <button class="filter-pill" onclick="filterFeedback('BUG_REPORT', this)">🐛 Bug Reports</button>
+            <button class="filter-pill active" data-feedback-cat="ALL">All</button>
+            <button class="filter-pill" data-feedback-cat="NEURO_FEEDBACK">🧠 Neuro Feedback</button>
+            <button class="filter-pill" data-feedback-cat="FEATURE_REQUEST">💡 Feature Ideas</button>
+            <button class="filter-pill" data-feedback-cat="BUG_REPORT">🐛 Bug Reports</button>
           </div>
 
           <div id="feedbackList">
@@ -1013,11 +1017,11 @@ router.get('/', (_req: Request, res: Response) => {
           <!-- Quick Command Chips -->
           <p style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;font-weight:600;">⚡ QUICK ACTIONS & BRIEFINGS:</p>
           <div class="chips-row">
-            <button class="chip-btn" onclick="sendAgentChip('Give me a full executive briefing on revenue, pacing, and system health.')">💡 Full Executive Briefing</button>
-            <button class="chip-btn" onclick="sendAgentChip('Summarize all customer feedback and bug reports from today.')">📬 Summarize Feedback</button>
-            <button class="chip-btn" onclick="sendAgentChip('Check AI cloud costs and local NLP savings.')">💸 AI Cost & Savings Audit</button>
-            <button class="chip-btn" onclick="sendAgentChip('Broadcast announcement: Patch v1.0.1 is live with 1-tap routines!')">📢 Broadcast New Patch</button>
-            <button class="chip-btn" onclick="sendAgentChip('Switch AI gateway to 100% offline mode.')">🛡️ Zero Cloud Cost Mode</button>
+            <button class="chip-btn" data-chip="Give me a full executive briefing on revenue, pacing, and system health.">💡 Full Executive Briefing</button>
+            <button class="chip-btn" data-chip="Summarize all customer feedback and bug reports from today.">📬 Summarize Feedback</button>
+            <button class="chip-btn" data-chip="Check AI cloud costs and local NLP savings.">💸 AI Cost & Savings Audit</button>
+            <button class="chip-btn" data-chip="Broadcast announcement: Patch v1.0.1 is live with 1-tap routines!">📢 Broadcast New Patch</button>
+            <button class="chip-btn" data-chip="Switch AI gateway to 100% offline mode.">🛡️ Zero Cloud Cost Mode</button>
           </div>
 
           <!-- Chat Conversation Container -->
@@ -1034,8 +1038,8 @@ router.get('/', (_req: Request, res: Response) => {
 
           <!-- Chat Input -->
           <div class="chat-input-row">
-            <input type="text" id="agentInput" class="input-field" style="margin-bottom:0;font-size:14px;" placeholder="Type an instruction or question for your AI Co-Founder..." onkeydown="if(event.key==='Enter') sendAgentMessage()">
-            <button class="btn-primary" style="width:auto;padding:0 24px;white-space:nowrap;" onclick="sendAgentMessage()">Send Instruction ➔</button>
+            <input type="text" id="agentInput" class="input-field" style="margin-bottom:0;font-size:14px;" placeholder="Type an instruction or question for your AI Co-Founder...">
+            <button class="btn-primary" style="width:auto;padding:0 24px;white-space:nowrap;" data-action="send-agent">Send Instruction ➔</button>
           </div>
         </div>
       </div>
@@ -1074,7 +1078,7 @@ router.get('/', (_req: Request, res: Response) => {
             <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 16px;">
               Download verified audit logs for GDPR/CCPA compliance or business analytics.
             </p>
-            <button class="btn-top" style="width: 100%; justify-content: center; padding: 12px; margin-bottom: 10px;" onclick="exportAuditCsv()">
+            <button class="btn-top" style="width: 100%; justify-content: center; padding: 12px; margin-bottom: 10px;" data-action="export-csv">
               📥 Download CSV Audit Report
             </button>
           </div>
@@ -1089,8 +1093,8 @@ router.get('/', (_req: Request, res: Response) => {
     <span id="toastMsg">Action completed</span>
   </div>
 
-  <script>
-    let authToken = sessionStorage.getItem('capacity_founder_token') || '';
+  <script nonce="${nonce}">
+    let authToken = '';
     let cachedStats = null;
     let currentFeedbackFilter = 'ALL';
 
@@ -1132,13 +1136,13 @@ router.get('/', (_req: Request, res: Response) => {
       if (target) target.classList.add('active');
       const btns = document.querySelectorAll('.tab-btn');
       btns.forEach(b => {
-        if (b.getAttribute('onclick') && b.getAttribute('onclick').includes(tabId)) {
+        if (b.getAttribute('data-tab') === tabId) {
           b.classList.add('active');
         }
       });
     }
 
-    // Login
+    // Login (Auth token kept strictly in-memory - zero localStorage/sessionStorage persistence)
     async function doLogin() {
       const inputEl = document.getElementById('secretInput');
       const unlockBtn = document.getElementById('unlockBtn');
@@ -1166,7 +1170,6 @@ router.get('/', (_req: Request, res: Response) => {
         const data = await res.json();
         if (data.success && data.token) {
           authToken = data.token;
-          sessionStorage.setItem('capacity_founder_token', authToken);
           showToast('COVE Vault unlocked!');
           await loadDashboard();
         } else {
@@ -1185,7 +1188,6 @@ router.get('/', (_req: Request, res: Response) => {
     }
 
     function doLogout() {
-      sessionStorage.removeItem('capacity_founder_token');
       authToken = '';
       document.getElementById('dashboardView').style.display = 'none';
       document.getElementById('loginView').style.display = 'flex';
@@ -1603,10 +1605,76 @@ router.get('/', (_req: Request, res: Response) => {
       loadDashboard();
     }
 
+    // Unified Event Listeners (Zero inline event handlers in compliance with strict nonce CSP)
     document.addEventListener('click', function(e) {
+      const actionEl = e.target.closest('[data-action]');
+      if (actionEl) {
+        const action = actionEl.getAttribute('data-action');
+        if (action === 'toggle-theme') toggleTheme();
+        else if (action === 'do-login') doLogin();
+        else if (action === 'do-logout') doLogout();
+        else if (action === 'export-csv') exportAuditCsv();
+        else if (action === 'send-agent') sendAgentMessage();
+        else if (action === 'set-announcement') setAnnouncement();
+        else if (action === 'clear-announcement') clearAnnouncement();
+        else if (action === 'grant-pro') grantProAccess();
+        return;
+      }
+
+      const tabEl = e.target.closest('[data-tab]');
+      if (tabEl) {
+        const tab = tabEl.getAttribute('data-tab');
+        if (tab) switchTab(tab);
+        return;
+      }
+
+      const chipEl = e.target.closest('[data-chip]');
+      if (chipEl) {
+        const text = chipEl.getAttribute('data-chip');
+        if (text) sendAgentChip(text);
+        return;
+      }
+
+      const templateEl = e.target.closest('[data-template]');
+      if (templateEl) {
+        const text = templateEl.getAttribute('data-template');
+        if (text) applyTemplate(text);
+        return;
+      }
+
+      const feedbackPill = e.target.closest('[data-feedback-cat]');
+      if (feedbackPill) {
+        const cat = feedbackPill.getAttribute('data-feedback-cat');
+        if (cat) filterFeedback(cat, feedbackPill);
+        return;
+      }
+
       const safeguardBtn = e.target.closest('.safeguard-btn');
       if (safeguardBtn && safeguardBtn.dataset.id && safeguardBtn.dataset.decision !== undefined) {
         handleSafeguardDecision(safeguardBtn.dataset.id, safeguardBtn.dataset.decision === 'true');
+        return;
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        if (e.target && e.target.id === 'secretInput') {
+          doLogin();
+        } else if (e.target && (e.target.id === 'overviewAgentInput' || e.target.id === 'agentInput')) {
+          sendAgentMessage();
+        }
+      }
+    });
+
+    document.addEventListener('change', function(e) {
+      if (e.target && e.target.classList.contains('config-change-input')) {
+        updateRemoteConfig();
+      }
+    });
+
+    document.addEventListener('input', function(e) {
+      if (e.target && e.target.id === 'userSearchInput') {
+        filterUsersTable();
       }
     });
 
@@ -1628,12 +1696,7 @@ router.get('/', (_req: Request, res: Response) => {
       return formatted;
     }
 
-    // Initial load: if already authenticated in this session, open vault immediately
-    if (authToken) {
-      loadDashboard();
-    }
-
-    // Auto-refresh every 15 seconds
+    // Auto-refresh every 15 seconds if unlocked
     setInterval(() => {
       if (authToken) loadDashboard();
     }, 15000);
