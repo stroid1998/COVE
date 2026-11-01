@@ -1,0 +1,17 @@
+title = "Cove Custom Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "burned-legacy-credentials"
+description = "Detects burned legacy test/development credentials"
+regex = '''(?i)(CapacityFounder2026|capacity-dev-secret|capacity-founder-jwt|temporaryDevPass|MockPass|postgrespassword)'''
+keywords = [
+    "CapacityFounder2026",
+    "capacity-dev-secret",
+    "capacity-founder-jwt",
+    "temporaryDevPass",
+    "MockPass",
+    "postgrespassword"
+]
