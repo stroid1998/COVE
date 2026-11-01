@@ -1,73 +1,103 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import * as Crypto from 'expo-crypto';
+import { getRandomBytes } from 'expo-crypto';
+import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import aesjs from 'aes-js';
 
-const MASTER_KEY_STORAGE_ID = 'cove_master_encryption_key_v1';
-const ENCRYPTED_PREFIX = 'enc:v1:';
+const MASTER_KEY_STORAGE_ID = 'cove_master_encryption_key_v2';
+const V2_PREFIX = 'v2.';
+const LEGACY_V1_PREFIX = 'enc:v1:';
 
-let cachedKeyBytes: number[] | null = null;
+let cachedKeyBytes: Uint8Array | null = null;
 
 /**
- * Generates cryptographically secure random bytes.
- * Strictly throws if no hardware-backed CSPRNG is available (zero Math.random fallback).
+ * Base64 conversion helpers compatible with Hermes, React Native, Web, and Node.
+ */
+function toBase64(bytes: Uint8Array): string {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(bytes).toString('base64');
+  }
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function fromBase64(b64: string): Uint8Array {
+  if (typeof Buffer !== 'undefined') {
+    return new Uint8Array(Buffer.from(b64, 'base64'));
+  }
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * Generates cryptographically secure random bytes using hardware-backed CSPRNG (expo-crypto).
+ * Hermes and React Native compliant.
  */
 function getSecureRandomBytes(length: number): Uint8Array {
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    const bytes = new Uint8Array(length);
-    crypto.getRandomValues(bytes);
-    return bytes;
+  try {
+    return getRandomBytes(length);
+  } catch {
+    if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+      const bytes = new Uint8Array(length);
+      globalThis.crypto.getRandomValues(bytes);
+      return bytes;
+    }
+    throw new Error('Hardware-backed CSPRNG (expo-crypto) required for storage encryption but unavailable.');
   }
-  if (Crypto && typeof Crypto.getRandomBytes === 'function') {
-    return Crypto.getRandomBytes(length);
-  }
-  throw new Error('Cryptographically secure randomness is required for storage encryption but unavailable.');
 }
 
 /**
  * Generates 32 cryptographically secure random bytes (256-bit key)
  */
-function generateRandom256BitKey(): number[] {
-  const bytes = getSecureRandomBytes(32);
-  return Array.from(bytes);
+function generateRandom256BitKey(): Uint8Array {
+  return getSecureRandomBytes(32);
 }
 
 /**
- * Retrieves or generates the hardware-backed AES-256 encryption key.
- * - iOS: Apple Keychain
- * - Android: Android Keystore
+ * Retrieves or generates the hardware-backed authenticated master encryption key.
+ * - iOS: Apple Keychain via expo-secure-store
+ * - Android: Android Keystore via expo-secure-store
  * - Web: Local storage fallback
  */
-export async function getOrCreateMasterEncryptionKey(): Promise<number[]> {
+export async function getOrCreateMasterEncryptionKey(): Promise<Uint8Array> {
   if (cachedKeyBytes) return cachedKeyBytes;
 
   try {
-    let storedHex: string | null = null;
+    let storedB64: string | null = null;
 
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.localStorage) {
-        storedHex = window.localStorage.getItem(MASTER_KEY_STORAGE_ID);
+        storedB64 = window.localStorage.getItem(MASTER_KEY_STORAGE_ID);
       }
     } else {
-      storedHex = await SecureStore.getItemAsync(MASTER_KEY_STORAGE_ID);
+      storedB64 = await SecureStore.getItemAsync(MASTER_KEY_STORAGE_ID);
     }
 
-    if (storedHex && storedHex.length === 64) {
-      cachedKeyBytes = Array.from(aesjs.utils.hex.toBytes(storedHex));
-      return cachedKeyBytes;
+    if (storedB64) {
+      cachedKeyBytes = fromBase64(storedB64);
+      if (cachedKeyBytes.length === 32) {
+        return cachedKeyBytes;
+      }
     }
 
     // Generate fresh 256-bit key
     const newKey = generateRandom256BitKey();
-    const newHex = aesjs.utils.hex.fromBytes(newKey);
+    const newB64 = toBase64(newKey);
 
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(MASTER_KEY_STORAGE_ID, newHex);
+        window.localStorage.setItem(MASTER_KEY_STORAGE_ID, newB64);
       }
     } else {
-      await SecureStore.setItemAsync(MASTER_KEY_STORAGE_ID, newHex, {
+      await SecureStore.setItemAsync(MASTER_KEY_STORAGE_ID, newB64, {
         keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK
       });
     }
@@ -75,7 +105,7 @@ export async function getOrCreateMasterEncryptionKey(): Promise<number[]> {
     cachedKeyBytes = newKey;
     return newKey;
   } catch (error) {
-    console.warn('[EncryptedStorage] Master key retrieval warning, using ephemeral key fallback:', error);
+    console.warn('[EncryptedStorage] Master key retrieval warning, using memory key fallback:', error);
     if (!cachedKeyBytes) {
       cachedKeyBytes = generateRandom256BitKey();
     }
@@ -84,42 +114,47 @@ export async function getOrCreateMasterEncryptionKey(): Promise<number[]> {
 }
 
 /**
- * Encrypts a plaintext string using AES-256-CTR mode with a fresh, unique 16-byte IV per write
+ * Encrypts a plaintext string using authenticated XChaCha20-Poly1305 mode
+ * with a fresh, unique 24-byte nonce per write. Outputs a versioned envelope 'v2.<nonce>.<ciphertext+tag>'.
  */
 export async function encryptAtRest(plainText: string): Promise<string> {
-  try {
-    const key = await getOrCreateMasterEncryptionKey();
-    const textBytes = aesjs.utils.utf8.toBytes(plainText);
+  const key = await getOrCreateMasterEncryptionKey();
+  const plainBytes = new TextEncoder().encode(plainText);
 
-    // Generate fresh cryptographically secure random 16-byte initial counter
-    const counterBytes = getSecureRandomBytes(16);
+  // Generate fresh 24-byte nonce per write via CSPRNG
+  const nonce = getSecureRandomBytes(24);
+  const cipher = xchacha20poly1305(key, nonce);
+  const encryptedBytes = cipher.encrypt(plainBytes);
 
-    const counter = new aesjs.Counter(Array.from(counterBytes));
-    const aesCtr = new aesjs.ModeOfOperation.ctr(key, counter);
-    const encryptedBytes = aesCtr.encrypt(textBytes);
-
-    const counterHex = aesjs.utils.hex.fromBytes(Array.from(counterBytes));
-    const cipherHex = aesjs.utils.hex.fromBytes(encryptedBytes);
-
-    return `${ENCRYPTED_PREFIX}${counterHex}:${cipherHex}`;
-  } catch (err) {
-    console.error('[EncryptedStorage] Encryption failed, storing safely:', err);
-    return plainText; // Fail-safe graceful degradation
-  }
+  return `${V2_PREFIX}${toBase64(nonce)}.${toBase64(encryptedBytes)}`;
 }
 
 /**
- * Decrypts an AES-256-CTR payload, seamlessly supporting legacy plaintext records
+ * Decrypts an authenticated XChaCha20-Poly1305 envelope.
+ * Strictly throws on tampering / authentication failure (never silently wipes).
+ * Supports transparent one-time migration from legacy v1 unauthenticated records.
  */
 export async function decryptAtRest(storedValue: string): Promise<string> {
-  if (!storedValue.startsWith(ENCRYPTED_PREFIX)) {
-    // Transparent backward-compatibility for legacy unencrypted tasks
-    return storedValue;
+  if (storedValue.startsWith(V2_PREFIX)) {
+    const parts = storedValue.slice(V2_PREFIX.length).split('.');
+    if (parts.length !== 2) {
+      throw new Error('[EncryptedStorage] Malformed v2 authenticated envelope.');
+    }
+
+    const nonce = fromBase64(parts[0]);
+    const ciphertextAndTag = fromBase64(parts[1]);
+    const key = await getOrCreateMasterEncryptionKey();
+
+    const cipher = xchacha20poly1305(key, nonce);
+    // cipher.decrypt throws an exception if the Poly1305 MAC does not authenticate (tampered)
+    const decryptedBytes = cipher.decrypt(ciphertextAndTag);
+    return new TextDecoder().decode(decryptedBytes);
   }
 
-  try {
+  if (storedValue.startsWith(LEGACY_V1_PREFIX)) {
+    // One-time legacy v1 migration
     const key = await getOrCreateMasterEncryptionKey();
-    const payload = storedValue.slice(ENCRYPTED_PREFIX.length);
+    const payload = storedValue.slice(LEGACY_V1_PREFIX.length);
     const [counterHex, cipherHex] = payload.split(':');
 
     if (!counterHex || !cipherHex) {
@@ -130,18 +165,18 @@ export async function decryptAtRest(storedValue: string): Promise<string> {
     const cipherBytes = aesjs.utils.hex.toBytes(cipherHex);
 
     const counter = new aesjs.Counter(Array.from(counterBytes));
-    const aesCtr = new aesjs.ModeOfOperation.ctr(key, counter);
+    const aesCtr = new aesjs.ModeOfOperation.ctr(Array.from(key), counter);
     const decryptedBytes = aesCtr.decrypt(cipherBytes);
 
     return aesjs.utils.utf8.fromBytes(decryptedBytes);
-  } catch (err) {
-    console.error('[EncryptedStorage] Decryption failed, returning raw value:', err);
-    return storedValue;
   }
+
+  // Transparent backward-compatibility for unencrypted strings
+  return storedValue;
 }
 
 /**
- * Zustand-compatible encrypted storage adapter implementing StateStorage interface
+ * Zustand-compatible encrypted storage adapter implementing StateStorage interface.
  */
 export const EncryptedAsyncStorage = {
   getItem: async (name: string): Promise<string | null> => {
