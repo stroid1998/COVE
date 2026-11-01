@@ -78,3 +78,33 @@ cd frontend
 npm install --legacy-peer-deps
 npm run start
 ```
+
+---
+
+## 5. Database Roles, Isolation & Deployment Security
+
+### Principle of Least Privilege
+The backend application connects to PostgreSQL using the unprivileged `cove_app` role:
+- `cove_app` has **zero DDL privileges** (`CREATE`, `DROP`, `ALTER` revoked on schema `public`).
+- Access to migration tracking (`_prisma_migrations`) is revoked.
+- Permissions are strictly limited to DML (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) on application tables (`"User"`, `"Task"`).
+
+### Environment-Specific Database Grants (`scripts/db-grants.sql`)
+1. **Local Development & Test Isolation:**
+   To guarantee local test runners (`npm run test:security`, `npm run test:e2e`) never touch or contaminate development data, `cove_app` has `CONNECT` revoked on `capacity_db` and granted strictly on `capacity_test`. The local dev server connects as `postgres` or via a dedicated dev role.
+2. **Staging & Production Deployment:**
+   In staging or production environments, execute:
+   ```sql
+   GRANT CONNECT ON DATABASE cove_production TO cove_app;
+   \i scripts/db-grants.sql
+   ```
+   Do not run the local test-isolation revoke command against staging or production databases.
+
+### Security & Mutation Testing
+```bash
+# Run security invariant and vulnerability regression suite
+npm --prefix backend run test:security
+
+# Run reproducible security mutation suite (11/11 production targets)
+node scripts/mutate.mjs
+```
