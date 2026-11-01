@@ -189,6 +189,8 @@ let testDLQ: MockOutboxItem[] = [];
 const result401 = executeOutboxFlushSync(testOutbox, testDLQ, false);
 assert(result401.outbox.length === 3, 'Outbox must retain all 3 items on 401');
 assert(result401.deadLetterQueue.length === 0, 'DeadLetterQueue must be empty on 401');
+assert(result401.banner === 'Session expired. Please sign in to resume sync.', 'Outbox 401 pause must set session expired banner');
+assert((result401.outbox[0].retryCount || 0) === 0, 'Outbox 401 pause must not penalize retryCount');
 assert(mockServerState.length === 0, 'No items created during 401');
 
 // Step 2: Re-authenticate and flush again
