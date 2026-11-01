@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { CapacityApi, clearApiAuthToken } from '../services/api';
 import { parseTaskLocally } from '../services/localParser';
+import { processOutboxQueue } from '../services/outboxProcessor';
 import { useFocusTimerStore } from './useFocusTimerStore';
 import { MICROCOPY } from '../constants/microcopy';
 import { sensoryFeedback } from '../services/feedback';
@@ -525,7 +526,7 @@ export const useCapacityStore = create<CapacityState>()(
         set({ lastReferralShareTime: new Date().toISOString() });
         return {
           success: true,
-          message: '🎁 +250 XP • Thank you for sharing Cove with a fellow warrior!'
+          message: 'ðŸŽ +250 XP â€¢ Thank you for sharing Cove with a fellow warrior!'
         };
       },
 
@@ -678,9 +679,9 @@ export const useCapacityStore = create<CapacityState>()(
 
         const newBudget = METAPHOR_CONFIGS[metaphor].maxDisplayQuota;
         const labels = {
-          SPOONS: 'Spoon Theory (🥄)',
-          ENERGY: 'Energy Battery (⚡)',
-          FUEL: 'Focus Fuel (💧)'
+          SPOONS: 'Spoon Theory (ðŸ¥„)',
+          ENERGY: 'Energy Battery (âš¡)',
+          FUEL: 'Focus Fuel (ðŸ’§)'
         };
 
         set((prev) => ({
@@ -897,8 +898,8 @@ export const useCapacityStore = create<CapacityState>()(
         set({
           tasks: updated,
           statusBanner: task?.isFixed
-            ? '🔒 Task anchored: Snowplow will not move it.'
-            : '🔓 Anchor released.'
+            ? 'ðŸ”’ Task anchored: Snowplow will not move it.'
+            : 'ðŸ”“ Anchor released.'
         });
         sensoryFeedback.playTaskCreatedSound();
         if (state.isAuthenticated) {
@@ -1044,7 +1045,7 @@ export const useCapacityStore = create<CapacityState>()(
           .reduce((sum, t) => sum + (t.baseUnits ?? toBaseUnits(t.ramCost, state.capacityMetaphor)), 0);
 
         if (!bypassBudget && usedBaseToday + targetBaseUnits > effectiveMaxBase) {
-          set({ statusBanner: "Today's gentle energy budget is full. Tap 'Schedule for Today' again to add in Gentle Overdrive (⚡), or send to Tomorrow." });
+          set({ statusBanner: "Today's gentle energy budget is full. Tap 'Schedule for Today' again to add in Gentle Overdrive (âš¡), or send to Tomorrow." });
           return { scheduled: false, ramExceeded: true };
         }
 
@@ -1487,7 +1488,7 @@ export const useCapacityStore = create<CapacityState>()(
         sensoryFeedback.playTaskCreatedSound();
         set((prev) => ({
           user: { ...prev.user, xpPoints: nextXp },
-          statusBanner: `✨ +${amount} XP • ${reason}`
+          statusBanner: `âœ¨ +${amount} XP â€¢ ${reason}`
         }));
       },
       upgradeSubscriptionTier: async (tier: Tier) => {

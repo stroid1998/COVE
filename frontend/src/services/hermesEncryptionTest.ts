@@ -78,20 +78,20 @@ try {
   const parsedNonce = fromBase64(parts[1]);
   hermesAssert(parsedNonce.length === 24, 'Nonce is exactly 24 bytes');
 
-  // Decrypt under simulated Hermes
+  // Decrypt under simulated Hermes using production decryptEnvelopePayload
   const parsedCiphertext = fromBase64(parts[2]);
   const decipher = xchacha20poly1305(key, parsedNonce);
-  const decryptedBytes = decipher.decrypt(parsedCiphertext);
+  const decryptedBytes = decryptEnvelopePayload(decipher, parsedCiphertext);
   const decryptedText = new TextDecoder().decode(decryptedBytes);
   hermesAssert(decryptedText === plainText, 'Authenticated XChaCha20-Poly1305 roundtrip succeeds under Hermes');
 
-  // 3. Test tampering detection (Poly1305 tag verification)
+  // 3. Test tampering detection via production decryptEnvelopePayload (Poly1305 tag verification)
   const tamperedCiphertext = new Uint8Array(parsedCiphertext);
   tamperedCiphertext[0] ^= 0x01; // flip one bit
   let tamperedCaught = false;
   try {
     const decipherTamper = xchacha20poly1305(key, parsedNonce);
-    decipherTamper.decrypt(tamperedCiphertext);
+    decryptEnvelopePayload(decipherTamper, tamperedCiphertext);
   } catch (err) {
     tamperedCaught = true;
   }

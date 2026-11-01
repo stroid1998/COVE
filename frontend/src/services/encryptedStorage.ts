@@ -134,6 +134,10 @@ export async function encryptAtRest(plainText: string): Promise<string> {
  * Strictly throws on tampering / authentication failure (never silently wipes).
  * Supports transparent one-time migration from legacy v1 unauthenticated records.
  */
+export function decryptEnvelopePayload(cipher: any, ciphertextAndTag: Uint8Array): Uint8Array {
+  return cipher.decrypt(ciphertextAndTag);
+}
+
 export async function decryptAtRest(storedValue: string): Promise<string> {
   if (storedValue.startsWith(V2_PREFIX)) {
     const parts = storedValue.slice(V2_PREFIX.length).split('.');
@@ -147,7 +151,7 @@ export async function decryptAtRest(storedValue: string): Promise<string> {
 
     const cipher = xchacha20poly1305(key, nonce);
     // cipher.decrypt throws an exception if the Poly1305 MAC does not authenticate (tampered)
-    const decryptedBytes = cipher.decrypt(ciphertextAndTag);
+    const decryptedBytes = decryptEnvelopePayload(cipher, ciphertextAndTag);
     return new TextDecoder().decode(decryptedBytes);
   }
 

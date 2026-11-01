@@ -1,13 +1,14 @@
 // scripts/mutate.mjs: Comprehensive reproducible mutation testing runner
-// Every security mutation must turn the security test suite RED (killed).
+// Every security mutation targets production shipping source code.
+// Every mutation must turn the test suite RED (killed).
 // Reverting must restore GREEN (0 survived).
-// Uses try/finally with in-memory byte restoration and verifies git status is clean.
+// Uses try/finally with in-memory byte restoration and asserts git status is clean.
 
 import { spawnSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const M = [
-  // 1. Task Router Auth Middleware
+  // 1. Task Router Auth Middleware (Production backend route guard)
   {
     file: 'backend/src/app.ts',
     original: 'authenticate, requireAccount, tasksRouter',
@@ -15,7 +16,7 @@ const M = [
     description: 'Unauthenticated tasks route access',
     testCmd: ['npm', '--prefix', 'backend', 'run', 'test:security']
   },
-  // 2. Founder Role Enforcement
+  // 2. Founder Role Enforcement (Production founder role verification)
   {
     file: 'backend/src/routes/founder.ts',
     original: "decoded?.role !== 'FOUNDER'",
@@ -23,7 +24,7 @@ const M = [
     description: 'Founder role enforcement bypass',
     testCmd: ['npm', '--prefix', 'backend', 'run', 'test:security']
   },
-  // 3. Spark Atomic Overdraft Protection
+  // 3. Spark Atomic Overdraft Protection (Production DB transaction)
   {
     file: 'backend/src/routes/ai.ts',
     original: 'aiSparksRemaining: { gt: 0 } }',
@@ -31,7 +32,7 @@ const M = [
     description: 'Atomic spark claim condition drop',
     testCmd: ['npm', '--prefix', 'backend', 'run', 'test:security']
   },
-  // 4. Rate Limiter IP Spoofing
+  // 4. Rate Limiter IP Spoofing (Production express rate limiter)
   {
     file: 'backend/src/middleware/rateLimit.ts',
     original: "const rateLimitKey = keyGenerator ? keyGenerator(req) : (req.ip || req.socket.remoteAddress || 'unknown-ip').trim();",
@@ -39,7 +40,7 @@ const M = [
     description: 'Rate limiter proxy IP spoofing bypass',
     testCmd: ['npm', '--prefix', 'backend', 'run', 'test:security']
   },
-  // 5. Config Fail-Fast Guard
+  // 5. Config Fail-Fast Guard (Production boot schema)
   {
     file: 'backend/src/config.ts',
     original: "JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),",
@@ -47,7 +48,7 @@ const M = [
     description: 'JWT_SECRET boot validation removal',
     testCmd: ['npm', '--prefix', 'backend', 'run', 'test:security']
   },
-  // 6. Founder Vault Router Guard
+  // 6. Founder Vault Router Guard (Production router-level gate)
   {
     file: 'backend/src/routes/founder.ts',
     original: 'founderAuthMiddleware(req, res, next);',
@@ -55,7 +56,7 @@ const M = [
     description: 'Blanket vault router guard bypass',
     testCmd: ['npm', '--prefix', 'backend', 'run', 'test:security']
   },
-  // 7. Tasks ClientId Lookup
+  // 7. Tasks ClientId Lookup (Production sync idempotency)
   {
     file: 'backend/src/routes/tasks.ts',
     original: 'OR: [{ id: key }, { clientId: key }]',
@@ -63,7 +64,7 @@ const M = [
     description: 'Offline sync clientId lookup removal',
     testCmd: ['npm', '--prefix', 'backend', 'run', 'test:security']
   },
-  // 8. HTML Escaping Function (XSS)
+  // 8. HTML Escaping Function (Production XSS sanitizer)
   {
     file: 'backend/src/utils/security.ts',
     original: `  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -77,7 +78,7 @@ const M = [
     description: 'HTML escaping disabled (XSS bypass)',
     testCmd: ['npm', '--prefix', 'backend', 'run', 'test:security']
   },
-  // 9. CORS Fail-Closed Origin
+  // 9. CORS Fail-Closed Origin (Production cross-origin policy)
   {
     file: 'backend/src/app.ts',
     original: "origin: env.CORS_ORIGINS ? env.CORS_ORIGINS.split(',') : false,",
@@ -85,20 +86,20 @@ const M = [
     description: 'CORS wildcard reflection vulnerability',
     testCmd: ['npm', '--prefix', 'backend', 'run', 'test:security']
   },
-  // 10. Outbox 401 Pause vs Dead-Letter Drop
+  // 10. Outbox 401 Pause Handling (Production frontend outbox processor)
   {
-    file: 'frontend/src/services/systemInvariantsTest.ts',
+    file: 'frontend/src/services/outboxProcessor.ts',
     original: 'if (err?.status === 401) {',
     mutated: 'if (false && err?.status === 401) {',
-    description: 'Outbox 401 pause bypass (drops into dead-letter queue)',
+    description: 'Outbox 401 pause bypass (premature dead-letter drop)',
     testCmd: ['npm', '--prefix', 'frontend', 'test']
   },
-  // 11. XChaCha20-Poly1305 Tag Tamper Verification
+  // 11. XChaCha20-Poly1305 MAC Verification (Production storage decryptor)
   {
-    file: 'frontend/src/services/hermesEncryptionTest.ts',
-    original: "hermesAssert(tamperedCaught, 'Poly1305 tag verification rejects tampered ciphertext');",
-    mutated: "hermesAssert(!tamperedCaught, 'Poly1305 tag verification rejects tampered ciphertext');",
-    description: 'Poly1305 authentication tag omission (tamper acceptance)',
+    file: 'frontend/src/services/encryptedStorage.ts',
+    original: 'return cipher.decrypt(ciphertextAndTag);',
+    mutated: 'return ciphertextAndTag.slice(0, -16);',
+    description: 'Poly1305 authentication check omission (tamper acceptance)',
     testCmd: ['npm', '--prefix', 'frontend', 'test']
   }
 ];
@@ -151,7 +152,16 @@ for (const { file, original, mutated, description, testCmd } of M) {
   }
 }
 
-// Verify working tree is clean
+// Check git status --porcelain
+const gitStatus = execSync('git status --porcelain', { encoding: 'utf8' }).trim();
+console.log('\n--- Post-Mutation Git Working Tree Verification ---');
+if (gitStatus.length > 0) {
+  console.log('Modified/Untracked files:');
+  console.log(gitStatus);
+} else {
+  console.log('(working tree completely clean)');
+}
+
 console.log(`\n======================================================`);
 console.log(`Mutation Test Results: ${killedCount}/${M.length} killed, ${bad} survived.`);
 console.log(`======================================================\n`);

@@ -25,10 +25,10 @@ let failedTests = 0;
 function assert(condition: boolean, testName: string, failureDetail?: string) {
   totalTests++;
   if (condition) {
-    console.log(`✅ PASS: ${testName}`);
+    console.log(`âœ… PASS: ${testName}`);
     passedTests++;
   } else {
-    console.error(`❌ FAIL: ${testName}${failureDetail ? ` (${failureDetail})` : ''}`);
+    console.error(`âŒ FAIL: ${testName}${failureDetail ? ` (${failureDetail})` : ''}`);
     failedTests++;
   }
 }
@@ -156,21 +156,17 @@ function executeOutboxFlushSync(
       }
       mockServerState.push(item);
     } catch (err: any) {
-      if (err?.status === 401) {
-        statusBanner = 'Session expired. Please sign in to resume sync.';
-        for (let j = i; j < userItems.length; j++) {
-          remainingUserItems.push(userItems[j]);
-        }
+      const outcome = handleOutboxItemError(
+        err,
+        item as any,
+        userItems as any,
+        i,
+        remainingUserItems as any,
+        newlyDeadLetters as any
+      );
+      if (outcome.pause) {
+        statusBanner = outcome.banner;
         break;
-      } else if (err?.isClientError || (err?.status >= 400 && err?.status < 500)) {
-        const retries = (item.retryCount || 0) + 1;
-        if (retries >= 5) {
-          newlyDeadLetters.push({ ...item, retryCount: retries });
-        } else {
-          remainingUserItems.push({ ...item, retryCount: retries });
-        }
-      } else {
-        remainingUserItems.push(item);
       }
     }
   }
