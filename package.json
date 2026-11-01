@@ -3,14 +3,12 @@
   "name": "capacity-monorepo",
   "workspaces": [
     "backend",
-    "frontend",
-    "shared"
+    "frontend"
   ],
   "scripts": {
-    "install": "yarn install",
-    "dev:backend": "yarn workspace backend dev",
-    "dev:frontend": "yarn workspace frontend start",
-    "lint": "yarn workspaces foreach run lint",
-    "test": "yarn workspaces foreach run test"
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend start",
+    "test:backend": "npm --prefix backend test",
+    "test:frontend": "npm --prefix frontend test"
   }
 }
