@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Cove",
+    "slug": "cove-planner",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F7F5F0",
+    "splash": {
+      "image": "./assets/splash.png",
+      "backgroundColor": "#F7F5F0",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cove.planner",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F7F5F0"
+      },
+      "package": "com.cove.planner",
+      "versionCode": 1,
+      "permissions": ["VIBRATE"]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "cove-production-2026"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

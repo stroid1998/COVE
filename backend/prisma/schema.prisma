@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  name              String?
+  totalMentalRam    Int       @default(16)
+  xpPoints          Int       @default(0)
+  subscriptionTier  Tier      @default(FREE)
+  trialExpiresAt    DateTime?
+  aiSparksRemaining Int       @default(50)
+  createdAt         DateTime  @default(now())
+  capacityBaseUnits Int       @default(240)
+  dayRolloverHour   Int       @default(4)
+  timezone          String    @default("UTC")
+  passwordHash      String?
+  tokenVersion      Int       @default(0)
+  lastReferralShareTime DateTime?
+  tasks             Task[]
+}
+
+model Task {
+  id              String    @id @default(cuid())
+  userId          String
+  title           String
+  startTime       DateTime?
+  durationMinutes Int       @default(30)
+  ramCost         Int       @default(2)
+  category        Category
+  isCompleted     Boolean   @default(false)
+  isRolledOver    Boolean   @default(false)
+  isSurvivalTask  Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  description     String?
+  baseUnits       Int       @default(30)
+  plannedDate     String?
+  updatedAt       DateTime  @default(now()) @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, plannedDate])
+}
+
+enum Category {
+  FOCUS
+  ADMIN
+  MEETINGS
+  REST
+}
+
+enum Tier {
+  FREE
+  PREMIUM
+  LIFETIME
+}

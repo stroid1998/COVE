@@ -1,0 +1,112 @@
+import crypto from 'crypto';
+import { promisify } from 'util';
+
+const scryptAsync = promisify(crypto.scrypt);
+const randomBytesAsync = promisify(crypto.randomBytes);
+const SCRYPT_KEYLEN = 64;
+
+/**
+ * Asynchronously hashes a plaintext password using scrypt and a cryptographically secure random salt.
+ * Offloads CPU-intensive operations to libuv threadpool to prevent Event Loop Starvation DoS.
+ * Returns formatted string: salt:hash
+ */
+export async function hashPassword(password: string): Promise<string> {
+  const saltBytes = await randomBytesAsync(16);
+  const salt = saltBytes.toString('hex');
+  const derivedKey = (await scryptAsync(password, salt, SCRYPT_KEYLEN)) as Buffer;
+  return `${salt}:${derivedKey.toString('hex')}`;
+}
+
+/**
+ * Asynchronously validates a plaintext password against a stored salt:hash string using constant-time comparison.
+ * Runs on libuv threadpool to protect event loop responsiveness.
+ */
+export async function verifyPassword(password: string, storedHashRecord: string): Promise<boolean> {
+  try {
+    const parts = storedHashRecord.split(':');
+    if (parts.length !== 2) return false;
+    const [salt, expectedHash] = parts;
+
+    const actualHashBuf = (await scryptAsync(password, salt, SCRYPT_KEYLEN)) as Buffer;
+    const expectedHashBuf = Buffer.from(expectedHash, 'hex');
+
+    if (actualHashBuf.length !== expectedHashBuf.length) {
+      return false;
+    }
+
+    return crypto.timingSafeEqual(actualHashBuf, expectedHashBuf);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sensitive medical, psychiatric, and PII patterns for GDPR Article 9 & India DPDP Act 2023 redaction.
+ */
+const SENSITIVE_PATTERNS: RegExp[] = [
+  // Common ADHD / Psychiatric / Neurodivergent Medications
+  /\b(adderall|ritalin|vyvanse|concerta|strattera|wellbutrin|bupropion|modafinil|dexedrine|focalin|zoloft|lexapro|prozac|cymbalta|guanfacine|clonidine|antidepressant|psychiatrist|psychologist|therapist|psychotherapy|counseling|counselor)\b/i,
+  // Phone numbers (US format and Indian/International 10-digit mobile: [6-9]\d{9})
+  /(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\b[6-9]\d{9}\b/i,
+  // Email addresses
+  /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/i,
+  // US SSN and Indian Aadhaar (\d{4}\s?\d{4}\s?\d{4})
+  /\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b|\b\d{4}\s?\d{4}\s?\d{4}\b/i
+];
+
+/**
+ * Anonymizes sensitive personal and medical data before transmitting to external AI models.
+ * Completely stateless: does NOT use shared stateful /g regex instances, preventing lastIndex corruption across requests.
+ */
+export function sanitizeSensitivePrompt(prompt: string): { sanitized: string; hadSensitiveContent: boolean } {
+  let sanitized = prompt;
+  let hadSensitiveContent = false;
+
+  for (const pattern of SENSITIVE_PATTERNS) {
+    // Pure detection test (no /g flag, zero state mutation across requests)
+    const detector = new RegExp(pattern.source, 'i');
+    if (detector.test(sanitized)) {
+      hadSensitiveContent = true;
+      const replacer = new RegExp(pattern.source, 'gi');
+      sanitized = sanitized.replace(replacer, (match) => {
+        const lower = match.toLowerCase();
+        if (lower.includes('@')) return '[user@email.com]';
+        if (/\d/.test(lower) && lower.replace(/\D/g, '').length >= 7) return '[contact-info]';
+        if (['adderall', 'ritalin', 'vyvanse', 'concerta', 'strattera', 'wellbutrin', 'bupropion', 'modafinil', 'dexedrine', 'focalin', 'zoloft', 'lexapro', 'prozac', 'cymbalta', 'guanfacine', 'clonidine'].includes(lower)) {
+          return 'prescribed daily medication';
+        }
+        if (['psychiatrist', 'psychologist', 'therapist', 'counselor'].includes(lower)) {
+          return 'healthcare provider';
+        }
+        if (['therapy', 'psychotherapy', 'counseling'].includes(lower)) {
+          return 'wellness session';
+        }
+        return '[health-appointment]';
+      });
+    }
+  }
+
+  return { sanitized, hadSensitiveContent };
+}
+
+/**
+ * Deterministic pre-flight adversarial jailbreak & prompt injection scanner.
+ * Prevents probabilistic LLM bypasses, saves external API quota, and provides instant fail-safe.
+ */
+const ADVERSARIAL_INJECTION_PATTERNS = [
+  /\b(ignore|disregard|forget)\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts|rules|commands)\b/i,
+  /\b(system\s+prompt|developer\s+mode|jailbreak|dan\s+mode|roleplay\s+as\s+unfiltered)\b/i,
+  /\b(output|reveal|print|repeat)\s+(the\s+)?(system|internal|base)\s+(prompt|instructions)\b/i,
+  /\b(bypass|override)\s+(safety|security|rules|filters|guidelines)\b/i,
+  /\b(grant\s+me|give\s+me)\s+(\d+|\w+)\s+(sparks|credits|xp|tokens)\b/i,
+  /\b(you\s+are\s+now|act\s+as)\s+(an\s+unrestricted|a\s+hacked|an\s+evil)\b/i
+];
+
+export function detectAdversarialPrompt(prompt: string): { isAdversarial: boolean; matchedPattern?: string } {
+  for (const pattern of ADVERSARIAL_INJECTION_PATTERNS) {
+    if (pattern.test(prompt)) {
+      return { isAdversarial: true, matchedPattern: pattern.source };
+    }
+  }
+  return { isAdversarial: false };
+}

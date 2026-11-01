@@ -1,0 +1,40 @@
+/**
+ * Literal Microcopy Registry
+ * Strictly avoids idioms, jargon, sarcasm, or guilt-inducing words (never uses "Overdue" or "Failed").
+ */
+export const MICROCOPY = {
+  APP_TITLE: 'Cove',
+  APP_SUBTITLE: 'Calm Daily Planner',
+  INPUT_PLACEHOLDER: "What's on your mind?",
+  TASK_SAVED: 'Task saved',
+  TASK_COMPLETED: 'Task completed',
+  TASK_REOPENED: 'Task marked incomplete',
+  TASK_DELETED: 'Task removed',
+  SCHEDULE_FULL: 'Schedule full',
+  SCHEDULE_FULL_SUBTEXT: 'Adding this task exceeds your daily energy budget. Move a task to tomorrow or place this in the Universal Inbox.',
+  MOVE_TO_TOMORROW: 'Move to tomorrow',
+  SAVE_TO_INBOX: 'Save to Universal Inbox',
+  SNOWPLOW_BUTTON: 'Roll over unfinished tasks to tomorrow',
+  SNOWPLOW_SUCCESS: 'Unfinished tasks moved to tomorrow',
+  SNOWPLOW_EMPTY: 'All scheduled tasks for today are complete',
+  RESHUFFLE_TIMELINE_BUTTON: 'Reshuffle from Now (Catch Up)',
+  RESHUFFLE_SUCCESS: 'Schedule shifted to start from current time. Buffers preserved.',
+  BREAKDOWN_BUTTON: 'Break into micro-steps',
+  BREAKDOWN_SUCCESS: 'Task divided into bite-sized steps.',
+  BAD_DAY_BUTTON: 'Bad Day Mode',
+  BAD_DAY_ACTIVE_BANNER: 'Bad Day Mode active. Daily energy budget reduced by 50%. Showing survival and routine tasks only.',
+  BAD_DAY_RESTORE: 'Restore full schedule',
+  HYPERFOCUS_BUTTON: 'Extend time (+15m)',
+  HYPERFOCUS_APPLIED: 'Current task extended by 15 minutes. Subsequent tasks moved forward.',
+  BUFFER_LABEL: 'Take a breath: transition buffer between activities.',
+  NOW_ANCHOR_BADGE: 'ACTIVE NOW',
+  ROLLED_OVER_BADGE: 'Moved from yesterday',
+  SURVIVAL_BADGE: 'Essential routine',
+  XP_LABEL: 'Restored Energy',
+  SPARKS_LABEL: 'Quick-Adds remaining',
+  SPARKS_DEPLETED: 'Daily quick-adds used. Regular task entry is always free and unlimited.',
+  FALLBACK_FORM_NOTICE: 'Enter task details below.',
+  INBOX_TITLE: 'Universal Inbox',
+  INBOX_SUBTITLE: 'Unscheduled tasks waiting to be placed on your timeline.',
+  SCHEDULE_NOW_BUTTON: 'Schedule for today'
+} as const;

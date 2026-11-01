@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capacity — Architecture &amp; Expert Evaluation Dossier</title>
+  <style>
+    :root {
+      --bg: #F7F5F0;
+      --card-bg: #FFFFFF;
+      --text: #2C2A29;
+      --muted: #524E4A;
+      --sage: #4A5D4E;
+      --sage-light: #EBF1EA;
+      --border: #DCD7CE;
+      --lavender: #B5A6C9;
+      --lavender-bg: #F4F1F8;
+      --terracotta: #9E5834;
+      --terracotta-bg: #FBF3EE;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 32px 16px;
+    }
+    .flier-container {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+    }
+    .header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--sage-light);
+      color: var(--sage);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    h1 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 6px;
+      letter-spacing: -0.5px;
+    }
+    .tagline {
+      font-size: 16px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: var(--terracotta-bg);
+      color: var(--terracotta);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .pill-code {
+      background: var(--lavender-bg);
+      color: var(--text);
+      border-color: var(--lavender);
+      font-weight: 600;
+    }
+    .test-links-box {
+      background: var(--bg);
+      border: 1.5px solid var(--sage);
+      border-radius: 14px;
+      padding: 20px;
+      margin: 28px 0;
+    }
+    .test-links-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--sage);
+      margin-bottom: 12px;
+    }
+    .btn-link {
+      display: inline-block;
+      background: var(--sage);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      margin-right: 10px;
+      margin-bottom: 8px;
+    }
+    .btn-link-secondary {
+      display: inline-block;
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      margin-right: 10px;
+      margin-bottom: 8px;
+    }
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 32px 0 16px 0;
+      color: var(--text);
+      border-left: 4px solid var(--sage);
+      padding-left: 10px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .feature-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .feature-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .feature-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .script-steps {
+      list-style: none;
+      counter-reset: steps-counter;
+      margin-bottom: 28px;
+    }
+    .script-steps li {
+      counter-increment: steps-counter;
+      position: relative;
+      padding-left: 36px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .script-steps li::before {
+      content: counter(steps-counter);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 24px;
+      height: 24px;
+      background: var(--sage);
+      color: #FFF;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 24px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .audit-grid {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .audit-row {
+      display: flex;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      gap: 12px;
+    }
+    .audit-row:last-child { border-bottom: none; }
+    .audit-row.audit-header {
+      background: var(--sage-light);
+      font-weight: 700;
+      color: var(--sage);
+      padding: 10px 16px;
+    }
+    .audit-col-1 { width: 35%; font-weight: 600; color: var(--text); }
+    .audit-col-2 { width: 65%; color: var(--muted); }
+    .disclaimer-box {
+      background: var(--lavender-bg);
+      border: 1px solid var(--lavender);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 24px 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+    .footer {
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      margin-top: 36px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="flier-container">
+    <header class="header">
+      <span class="badge">Architecture V1.0 • Expert Review Brief</span>
+      <h1>Capacity — Calm Daily Energy Planner</h1>
+      <p class="tagline">A daily energy budgeting and focus pacing companion engineered for individuals seeking calm, sustainable daily organization.</p>
+    </header>
+
+    <!-- Source Code Included Notice -->
+    <section class="test-links-box" aria-label="Reviewer Resources">
+      <h2 class="test-links-title">📦 Source Code &amp; Test Suite Included in This Package</h2>
+      <p style="font-size: 13px; color: var(--text); margin-bottom: 10px;">
+        As requested, this evaluation zip includes the complete source code files under <code>code_review/</code>:
+      </p>
+      <ul style="font-size: 12.5px; color: var(--muted); padding-left: 20px; line-height: 1.6;">
+        <li><code>code_review/tasks.ts</code> — Express backend with timezone-aware, capacity-capped snowplow.</li>
+        <li><code>code_review/useCapacityStore.ts</code> — Zustand store with strict Guest Mode network guards.</li>
+        <li><code>code_review/invisibleAIEstimator.ts</code> — Client-side regex engine with negative context filters.</li>
+        <li><code>code_review/survivalClassifierTest.ts</code> — Automated 58-phrase test suite (100% pass rate).</li>
+        <li><code>code_review/schema.prisma</code> — PostgreSQL schema with cascading deletes and LCM units.</li>
+        <li><code>code_review/guest_mode_network_audit.txt</code> — Proof of zero network calls in Guest Mode.</li>
+      </ul>
+    </section>
+
+    <!-- Upgrades Table from Expert Audit -->
+    <section aria-labelledby="upgrades-heading">
+      <h2 id="upgrades-heading" class="section-title">Resolved Architecture &amp; Correctness Implementations</h2>
+      <div class="audit-grid" role="table" aria-label="Resolved Architecture Upgrades">
+        <div class="audit-row audit-header" role="row">
+          <div class="audit-col-1" role="columnheader">Reviewer Finding</div>
+          <div class="audit-col-2" role="columnheader">Implemented Solution in Code</div>
+        </div>
+        <div class="audit-row" role="row">
+          <div class="audit-col-1" role="cell">Snowplow 13-Hour Day Collapse</div>
+          <div class="audit-col-2" role="cell">Capped by daily capacity (240 base units). Excess tasks beyond tomorrow's quota overflow safely into the Universal Inbox without overwhelming the user.</div>
+        </div>
+        <div class="audit-row" role="row">
+          <div class="audit-col-1" role="cell">Snowplow Timezone &amp; Collisions</div>
+          <div class="audit-col-2" role="cell">Client passes <code>timezoneOffsetMinutes</code>. Rescheduling sequences starting at 9:00 AM local time, respecting existing tomorrow appointments and bedtime (9:00 PM).</div>
+        </div>
+        <div class="audit-row" role="row">
+          <div class="audit-col-1" role="cell">Survival Regex Traps</div>
+          <div class="audit-col-2" role="cell">Two-tier filter with negative context guard eliminates false positives ("dinner with in-laws", "pitch investors", "water the plants") while capturing true variants ("took my meds", "take morning vitamins"). Tested with 58 test cases.</div>
+        </div>
+        <div class="audit-row" role="row">
+          <div class="audit-col-1" role="cell">Zero Network Calls in Guest Mode</div>
+          <div class="audit-col-2" role="cell">All API mutations are strictly guarded with <code>if (state.isAuthenticated)</code>. Zero network requests occur in Guest Mode; all state resides in sandboxed local storage.</div>
+        </div>
+        <div class="audit-row" role="row">
+          <div class="audit-col-1" role="cell">LCM Visual List Parity</div>
+          <div class="audit-col-2" role="cell">Capacity meter derives directly from the sum of visible task units. 1 + 1 + 1 spoons in the list equals exactly 3 spoons on the header meter with zero fractional discrepancy.</div>
+        </div>
+        <div class="audit-row" role="row">
+          <div class="audit-col-1" role="cell">Accurate Privacy &amp; Data Claims</div>
+          <div class="audit-col-2" role="cell">Removed misleading E2EE and encrypted AsyncStorage claims. Accurately discloses TLS in transit, user-scoped PostgreSQL isolation, sandboxed local storage, and optional Gemini processing.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reviewer Questions -->
+    <section aria-labelledby="feedback-heading">
+      <h2 id="feedback-heading" class="section-title">Open Questions for the Reviewer</h2>
+      <ul style="padding-left: 20px; font-size: 13.5px; line-height: 1.8; color: var(--text);">
+        <li>How does the capacity-capped snowplow with Universal Inbox overflow compare to conventional rollover mechanisms?</li>
+        <li>Does the negative-context survival filtering cover sufficient edge cases for personal self-care?</li>
+        <li>Are there any remaining regulatory or data safety blockers for App Store Connect or Google Play Console submission?</li>
+      </ul>
+    </section>
+
+    <div class="disclaimer-box">
+      <strong>⚠️ Non-Medical Disclaimer:</strong> Capacity is a self-directed wellness and organization tool designed to support cognitive pacing. It is not a medical device, and is not intended to diagnose, treat, cure, or prevent any medical condition.
+    </div>
+
+    <footer class="footer">
+      Project "Capacity" • Hybrid Local-First Architecture • Strict TypeScript &amp; Zustand • React Native / Expo 52 • Express &amp; PostgreSQL / Prisma
+    </footer>
+  </main>
+
+</body>
+</html>
