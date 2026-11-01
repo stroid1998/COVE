@@ -26,8 +26,8 @@ const M = [
   ],
   [
     'backend/src/middleware/rateLimit.ts',
-    "const clientKey = keyGenerator ? keyGenerator(req) : (req.ip || req.socket.remoteAddress || 'unknown-ip').trim();",
-    "const clientKey = String(req.headers['x-forwarded-for'] || 'unknown-ip').trim();",
+    "const rateLimitKey = keyGenerator ? keyGenerator(req) : (req.ip || req.socket.remoteAddress || 'unknown-ip').trim();",
+    "const rateLimitKey = String(req.headers['x-forwarded-for'] || 'unknown-ip').trim();",
     'Rate limiter proxy IP spoofing bypass'
   ],
   [
