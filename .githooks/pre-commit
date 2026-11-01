@@ -1,11 +1,34 @@
 #!/bin/sh
 # Cove Git Pre-Commit Hook
-# Scans staged changes for secret leaks using custom gitleaks configuration
+# Scans staged changes for secret leaks using gitleaks (native binary or containerized)
+
+echo "[pre-commit] Scanning staged changes for credentials..."
+
+# 1. Host binary
 if command -v gitleaks >/dev/null 2>&1; then
-    gitleaks git --pre-commit --staged --redact -v
+    gitleaks git --pre-commit --staged -c gitleaks.toml --redact -v
     EXIT_CODE=$?
     if [ $EXIT_CODE -ne 0 ]; then
-        echo "Gitleaks detected secrets in staged files. Commit rejected."
+        echo "[pre-commit] Gitleaks detected secrets in staged files. Commit rejected."
         exit $EXIT_CODE
     fi
+    echo "[pre-commit] Secret scan passed cleanly."
+    exit 0
 fi
+
+# 2. Containerized gitleaks
+if command -v docker >/dev/null 2>&1; then
+    MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd):/path" -w /path zricethezav/gitleaks:latest git --pre-commit --staged -c gitleaks.toml --redact -v
+    EXIT_CODE=$?
+    if [ $EXIT_CODE -ne 0 ]; then
+        echo "[pre-commit] Gitleaks (docker) detected secrets in staged files. Commit rejected."
+        exit $EXIT_CODE
+    fi
+    echo "[pre-commit] Secret scan passed cleanly."
+    exit 0
+fi
+
+# 3. Fail closed if no scanner is available
+echo "[pre-commit] ERROR: Neither 'gitleaks' nor 'docker' is available to verify commit safety."
+echo "[pre-commit] Commit rejected (fail-closed)."
+exit 1
