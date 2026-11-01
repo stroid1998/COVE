@@ -291,17 +291,38 @@ export const useCapacityStore = create<CapacityState>()(
           ]);
 
           if (remoteUser && remoteTasks) {
-            const remoteMap = new Map(remoteTasks.map((t) => [t.id, t]));
+            // Index remote tasks by canonical CUID id and client-generated clientId
+            const remoteById = new Map<string, Task>();
+            const remoteByClientId = new Map<string, Task>();
+            for (const rt of remoteTasks) {
+              remoteById.set(rt.id, rt);
+              if (rt.clientId) {
+                remoteByClientId.set(rt.clientId, rt);
+              }
+            }
+
             const localTasks = get().tasks;
+            const matchedRemoteIds = new Set<string>();
+
             const merged = localTasks.map((lt) => {
-              const remote = remoteMap.get(lt.id);
+              // Match by clientId first (reconciles offline tasks with server CUID), then by id
+              const remote = (lt.clientId ? remoteByClientId.get(lt.clientId) : null) ||
+                             remoteByClientId.get(lt.id) ||
+                             remoteById.get(lt.id);
               if (remote) {
-                return { ...remote, subtasks: lt.subtasks || remote.subtasks };
+                matchedRemoteIds.add(remote.id);
+                return {
+                  ...remote,
+                  clientId: lt.clientId || lt.id,
+                  subtasks: lt.subtasks || remote.subtasks
+                };
               }
               return lt;
             });
+
+            // Append remote tasks not already reconciled into local state
             for (const rt of remoteTasks) {
-              if (!merged.some((m) => m.id === rt.id)) {
+              if (!matchedRemoteIds.has(rt.id)) {
                 merged.push(rt);
               }
             }

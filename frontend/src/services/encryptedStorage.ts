@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import * as Crypto from 'expo-crypto';
 import aesjs from 'aes-js';
 
 const MASTER_KEY_STORAGE_ID = 'cove_master_encryption_key_v1';
@@ -9,18 +10,26 @@ const ENCRYPTED_PREFIX = 'enc:v1:';
 let cachedKeyBytes: number[] | null = null;
 
 /**
+ * Generates cryptographically secure random bytes.
+ * Strictly throws if no hardware-backed CSPRNG is available (zero Math.random fallback).
+ */
+function getSecureRandomBytes(length: number): Uint8Array {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+    return bytes;
+  }
+  if (Crypto && typeof Crypto.getRandomBytes === 'function') {
+    return Crypto.getRandomBytes(length);
+  }
+  throw new Error('Cryptographically secure randomness is required for storage encryption but unavailable.');
+}
+
+/**
  * Generates 32 cryptographically secure random bytes (256-bit key)
  */
 function generateRandom256BitKey(): number[] {
-  const bytes = new Uint8Array(32);
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    crypto.getRandomValues(bytes);
-  } else {
-    // Fallback pseudo-random for environments without crypto
-    for (let i = 0; i < 32; i++) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
-  }
+  const bytes = getSecureRandomBytes(32);
   return Array.from(bytes);
 }
 
@@ -75,20 +84,15 @@ export async function getOrCreateMasterEncryptionKey(): Promise<number[]> {
 }
 
 /**
- * Encrypts a plaintext string using AES-256-CTR mode
+ * Encrypts a plaintext string using AES-256-CTR mode with a fresh, unique 16-byte IV per write
  */
 export async function encryptAtRest(plainText: string): Promise<string> {
   try {
     const key = await getOrCreateMasterEncryptionKey();
     const textBytes = aesjs.utils.utf8.toBytes(plainText);
 
-    // Generate random 16-byte initial counter
-    const counterBytes = new Uint8Array(16);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-      crypto.getRandomValues(counterBytes);
-    } else {
-      for (let i = 0; i < 16; i++) counterBytes[i] = Math.floor(Math.random() * 256);
-    }
+    // Generate fresh cryptographically secure random 16-byte initial counter
+    const counterBytes = getSecureRandomBytes(16);
 
     const counter = new aesjs.Counter(Array.from(counterBytes));
     const aesCtr = new aesjs.ModeOfOperation.ctr(key, counter);
@@ -140,18 +144,16 @@ export async function decryptAtRest(storedValue: string): Promise<string> {
  * Zustand-compatible encrypted storage adapter implementing StateStorage interface
  */
 export const EncryptedAsyncStorage = {
-  async getItem(name: string): Promise<string | null> {
-    const rawValue = await AsyncStorage.getItem(name);
-    if (!rawValue) return null;
-    return decryptAtRest(rawValue);
+  getItem: async (name: string): Promise<string | null> => {
+    const encrypted = await AsyncStorage.getItem(name);
+    if (!encrypted) return null;
+    return decryptAtRest(encrypted);
   },
-
-  async setItem(name: string, value: string): Promise<void> {
+  setItem: async (name: string, value: string): Promise<void> => {
     const encrypted = await encryptAtRest(value);
     await AsyncStorage.setItem(name, encrypted);
   },
-
-  async removeItem(name: string): Promise<void> {
+  removeItem: async (name: string): Promise<void> => {
     await AsyncStorage.removeItem(name);
   }
 };

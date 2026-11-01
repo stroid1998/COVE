@@ -185,6 +185,53 @@ assert(
   'Outbox Idempotency: Retried CREATE with same clientTaskId returns existing task with 200 OK without duplication'
 );
 
+// 2.6 Client-Side Store Deduplication: Created-offline task with clientId reconciles with server CUID on remote fetch without duplicate
+const offlineLocalTask = {
+  id: 'local-offline-uuid-999',
+  clientId: 'local-offline-uuid-999',
+  title: 'Offline brainstorm',
+  userId: 'user-1'
+};
+const localStoreTasks = [offlineLocalTask];
+
+// Server responds to fetch after sync with server CUID and matching clientId
+const remoteFetchedTasks = [
+  { id: 'cuid-server-777', clientId: 'local-offline-uuid-999', title: 'Offline brainstorm', userId: 'user-1' },
+  { id: 'cuid-server-888', clientId: null, title: 'Server task from web', userId: 'user-1' }
+];
+
+// Execute deduplicating merge
+const remoteById = new Map<string, any>();
+const remoteByClientId = new Map<string, any>();
+for (const rt of remoteFetchedTasks) {
+  remoteById.set(rt.id, rt);
+  if (rt.clientId) remoteByClientId.set(rt.clientId, rt);
+}
+
+const matchedRemoteIds = new Set<string>();
+const mergedStoreTasks = localStoreTasks.map((lt) => {
+  const remote = (lt.clientId ? remoteByClientId.get(lt.clientId) : null) ||
+                 remoteByClientId.get(lt.id) ||
+                 remoteById.get(lt.id);
+  if (remote) {
+    matchedRemoteIds.add(remote.id);
+    return { ...remote, clientId: lt.clientId || lt.id };
+  }
+  return lt;
+});
+for (const rt of remoteFetchedTasks) {
+  if (!matchedRemoteIds.has(rt.id)) {
+    mergedStoreTasks.push(rt);
+  }
+}
+
+assert(
+  mergedStoreTasks.length === 2 &&
+  mergedStoreTasks.filter((t) => t.title === 'Offline brainstorm').length === 1 &&
+  mergedStoreTasks.some((t) => t.id === 'cuid-server-777' && t.clientId === 'local-offline-uuid-999'),
+  'Sync Dedupe: Created-offline task reconciles to canonical server CUID without duplicate entry'
+);
+
 // ============================================================================
 // 3. INIT ORDERING INVARIANT (FLUSH BEFORE FETCH/ROLLOVER)
 // ============================================================================

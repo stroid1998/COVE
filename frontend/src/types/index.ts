@@ -16,6 +16,7 @@ export type RepeatInterval = 'NONE' | 'DAILY' | 'WEEKDAYS' | 'WEEKLY';
 
 export interface SubTask {
   id: string;
+  clientId?: string | null;
   title: string;
   isCompleted: boolean;
 }
