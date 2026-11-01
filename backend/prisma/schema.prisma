@@ -20,7 +20,7 @@ model User {
   capacityBaseUnits Int       @default(240)
   dayRolloverHour   Int       @default(4)
   timezone          String    @default("UTC")
-  passwordHash      String?
+  passwordHash      String
   tokenVersion      Int       @default(0)
   lastReferralShareTime DateTime?
   tasks             Task[]
@@ -29,6 +29,7 @@ model User {
 model Task {
   id              String    @id @default(cuid())
   userId          String
+  clientId        String?
   title           String
   startTime       DateTime?
   durationMinutes Int       @default(30)
@@ -45,6 +46,8 @@ model Task {
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, plannedDate])
+  @@index([userId, isCompleted, startTime])
+  @@unique([userId, clientId])
 }
 
 enum Category {

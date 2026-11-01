@@ -8,6 +8,7 @@ const router = Router();
 
 const taskCreateSchema = z.object({
   id: z.string().min(1).max(128).optional(),
+  clientId: z.string().min(1).max(128).optional(),
   title: z.string().min(1).max(255),
   description: z.string().max(2000).optional(),
   category: z.enum(['FOCUS', 'ADMIN', 'MEETINGS', 'REST']),
@@ -107,45 +108,69 @@ router.post('/', async (req: AuthenticatedRequest, res) => {
     const ramCost = raw.ramCost ?? (raw.ramCostGb ? Math.round(raw.ramCostGb) : 2);
     const durationMinutes = raw.durationMinutes ?? raw.durationMin ?? 30;
 
-    // M-6 Fix: Tenant-scoped ID creation & existence oracle defense
-    if (raw.id) {
-      const existing = await prisma.task.findUnique({
-        where: { id: raw.id }
-      });
-      if (existing) {
-        if (existing.userId === req.user!.id) {
-          // Idempotent retry for the same user (e.g. offline outbox flush)
-          return res.json({ success: true, data: existing });
-        } else {
-          // Cross-tenant collision: disregard client ID to prevent ID squatting & existence enumeration
-          raw.id = undefined;
-        }
-      }
-    }
-
-    // FIX 1 & 5: Planned date is strictly set only if task has a scheduled startTime
+    // FIX 1 & 5: Planned date is strictly set only if task has a scheduled startTime (planned_iff_start invariant)
     let plannedDate: string | null = null;
     if (raw.startTime) {
       plannedDate = raw.plannedDate ?? getUserLocalDateStr(new Date(raw.startTime));
     }
 
-    const task = await prisma.task.create({
-      data: {
-        ...(raw.id ? { id: raw.id } : {}),
-        userId: req.user!.id,
-        title: raw.title,
-        description: raw.description,
-        category: raw.category,
-        baseUnits: raw.baseUnits ?? 30,
-        ramCost,
-        plannedDate,
-        startTime: raw.startTime ? new Date(raw.startTime) : null,
-        durationMinutes,
-        isSurvivalTask: raw.isSurvivalTask ?? false,
-        isCompleted: false,
-        isRolledOver: false
-      }
-    });
+    // M-6 & Idempotency: Scoped client-id upsert on composite key (userId, clientId)
+    const clientId = raw.clientId || raw.id;
+
+    let task;
+    if (clientId) {
+      task = await prisma.task.upsert({
+        where: {
+          userId_clientId: {
+            userId: req.user!.id,
+            clientId
+          }
+        },
+        update: {
+          title: raw.title,
+          description: raw.description,
+          category: raw.category,
+          baseUnits: raw.baseUnits ?? 30,
+          ramCost,
+          plannedDate,
+          startTime: raw.startTime ? new Date(raw.startTime) : null,
+          durationMinutes,
+          isSurvivalTask: raw.isSurvivalTask ?? false
+        },
+        create: {
+          userId: req.user!.id,
+          clientId,
+          title: raw.title,
+          description: raw.description,
+          category: raw.category,
+          baseUnits: raw.baseUnits ?? 30,
+          ramCost,
+          plannedDate,
+          startTime: raw.startTime ? new Date(raw.startTime) : null,
+          durationMinutes,
+          isSurvivalTask: raw.isSurvivalTask ?? false,
+          isCompleted: false,
+          isRolledOver: false
+        }
+      });
+    } else {
+      task = await prisma.task.create({
+        data: {
+          userId: req.user!.id,
+          title: raw.title,
+          description: raw.description,
+          category: raw.category,
+          baseUnits: raw.baseUnits ?? 30,
+          ramCost,
+          plannedDate,
+          startTime: raw.startTime ? new Date(raw.startTime) : null,
+          durationMinutes,
+          isSurvivalTask: raw.isSurvivalTask ?? false,
+          isCompleted: false,
+          isRolledOver: false
+        }
+      });
+    }
 
     res.status(201).json({ success: true, data: task });
   } catch (error) {
