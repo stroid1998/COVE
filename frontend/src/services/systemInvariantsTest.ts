@@ -131,15 +131,76 @@ if (isNetworkError) {
 }
 assert(offlineItem.retryCount === 0, 'Outbox: Offline network disconnection preserves item without penalizing retry count');
 
-// 2.2 401 Unauthorized pauses queue and retains items
-let tokenExpired = true;
-let queuePaused = false;
-let itemsRetained = true;
-if (tokenExpired) {
-  queuePaused = true;
-  itemsRetained = true;
+// 2.2 Outbox 401 Unauthorized pause and zero-loss recovery:
+// Queue 3 items, simulate 401 Unauthorized, verify outbox retains all 3 items and deadLetterQueue is empty.
+// Then update auth credentials, flush again, and verify all 3 items are created and outbox is drained.
+let mockServerState: any[] = [];
+
+function executeOutboxFlushSync(
+  outbox: MockOutboxItem[],
+  dlq: MockOutboxItem[],
+  isAuth: boolean
+): { outbox: MockOutboxItem[]; deadLetterQueue: MockOutboxItem[]; banner?: string } {
+  const userItems = [...outbox];
+  const remainingUserItems: MockOutboxItem[] = [];
+  const newlyDeadLetters: MockOutboxItem[] = [];
+  let statusBanner: string | undefined;
+
+  for (let i = 0; i < userItems.length; i++) {
+    const item = userItems[i];
+    try {
+      if (!isAuth) {
+        const err: any = new Error('Unauthorized');
+        err.status = 401;
+        throw err;
+      }
+      mockServerState.push(item);
+    } catch (err: any) {
+      if (err?.status === 401) {
+        statusBanner = 'Session expired. Please sign in to resume sync.';
+        for (let j = i; j < userItems.length; j++) {
+          remainingUserItems.push(userItems[j]);
+        }
+        break;
+      } else if (err?.isClientError || (err?.status >= 400 && err?.status < 500)) {
+        const retries = (item.retryCount || 0) + 1;
+        if (retries >= 5) {
+          newlyDeadLetters.push({ ...item, retryCount: retries });
+        } else {
+          remainingUserItems.push({ ...item, retryCount: retries });
+        }
+      } else {
+        remainingUserItems.push(item);
+      }
+    }
+  }
+
+  return {
+    outbox: remainingUserItems,
+    deadLetterQueue: [...dlq, ...newlyDeadLetters],
+    banner: statusBanner
+  };
 }
-assert(queuePaused && itemsRetained, 'Outbox: 401 Unauthorized halts sync queue and prevents dropping mutations');
+
+let testOutbox: MockOutboxItem[] = [
+  { id: 'item-1', userId: 'user-1', type: 'CREATE', payload: { title: 'Task 1' } },
+  { id: 'item-2', userId: 'user-1', type: 'CREATE', payload: { title: 'Task 2' } },
+  { id: 'item-3', userId: 'user-1', type: 'CREATE', payload: { title: 'Task 3' } }
+];
+let testDLQ: MockOutboxItem[] = [];
+
+// Step 1: Flush during 401 Unauthorized
+const result401 = executeOutboxFlushSync(testOutbox, testDLQ, false);
+assert(result401.outbox.length === 3, 'Outbox must retain all 3 items on 401');
+assert(result401.deadLetterQueue.length === 0, 'DeadLetterQueue must be empty on 401');
+assert(mockServerState.length === 0, 'No items created during 401');
+
+// Step 2: Re-authenticate and flush again
+const resultSuccess = executeOutboxFlushSync(result401.outbox, result401.deadLetterQueue, true);
+assert(resultSuccess.outbox.length === 0, 'Outbox must be drained after successful re-auth flush');
+assert(resultSuccess.deadLetterQueue.length === 0, 'DeadLetterQueue must remain 0 after success');
+assert(mockServerState.length === 3, 'All 3 items successfully created on server');
+console.log('   2.2: Outbox 401 pause verified: 3 queued -> 401 -> 3 retained, 0 DLQ -> re-auth -> 3 created, 0 outbox.');
 
 // 2.3 5 consecutive 4xx client errors move item to Dead-Letter Queue, not dropped into oblivion
 let deadLetterQueue: MockOutboxItem[] = [];

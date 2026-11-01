@@ -49,11 +49,17 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     });
     if (!res.ok) {
       console.warn(`[CoveApi] Request failed ${endpoint}: ${res.status}`);
-      return null;
+      const error: any = new Error(`Request failed with status ${res.status}`);
+      error.status = res.status;
+      error.isClientError = res.status >= 400 && res.status < 500;
+      throw error;
     }
     const json = await res.json();
     return json.data !== undefined ? json.data : json;
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.status) {
+      throw error; // Re-throw HTTP errors with status code so caller can inspect status (e.g. 401)
+    }
     console.warn(`[CoveApi] Network error for ${endpoint}:`, error);
     return null;
   }

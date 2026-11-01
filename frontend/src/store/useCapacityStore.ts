@@ -368,7 +368,8 @@ export const useCapacityStore = create<CapacityState>()(
           const remainingUserItems: OutboxItem[] = [];
           const newlyDeadLetters: OutboxItem[] = [];
 
-          for (const item of userItems) {
+          for (let i = 0; i < userItems.length; i++) {
+            const item = userItems[i];
             try {
               let res: any = null;
               if (item.type === 'CREATE') {
@@ -389,7 +390,9 @@ export const useCapacityStore = create<CapacityState>()(
               if (err?.status === 401) {
                 // 401 Unauthorized: token expired. Pause sync queue immediately without dropping
                 set({ statusBanner: 'Session expired. Please sign in to resume sync.' });
-                remainingUserItems.push(item);
+                for (let j = i; j < userItems.length; j++) {
+                  remainingUserItems.push(userItems[j]);
+                }
                 break;
               } else if (err?.isClientError || (err?.status >= 400 && err?.status < 500)) {
                 // 4xx Client Error: increment retry count
