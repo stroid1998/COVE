@@ -25,6 +25,7 @@ function runTestFile(filePath, title) {
 
 runTestFile('src/services/survivalClassifierTest.ts', 'Classifier Regression & Self-Care Tests (81 Cases)');
 runTestFile('src/services/systemInvariantsTest.ts', 'Comprehensive System Invariants Suite (Snowplow, Outbox, Deletion, Timezones, Isolation)');
+runTestFile('src/services/hermesEncryptionTest.ts', 'Hermes Engine Base64 & XChaCha20-Poly1305 Security Suite');
 
 console.log('\n================================================================');
 console.log('ALL SUITES EXECUTED SUCCESSFULLY');
