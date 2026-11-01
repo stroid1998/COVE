@@ -21,7 +21,7 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 // Request logging in development
 app.use((req, res, next) => {
@@ -31,18 +31,43 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health check endpoint (Verifies live database connectivity)
-app.get('/api/health', async (_req: Request, res: Response) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
+// Static liveness probe for orchestrators / container HEALTHCHECK (zero database overhead)
+app.get('/livez', (_req: Request, res: Response) => {
+  res.status(200).send('OK');
+});
+
+// Cached readiness probe / health check (probes database with 5-second cooldown to avoid load amplification)
+let lastDbCheck = 0;
+let lastDbHealthy = false;
+
+app.get(['/readyz', '/api/health'], async (_req: Request, res: Response) => {
+  const now = Date.now();
+  if (now - lastDbCheck < 5000 && lastDbHealthy) {
     res.json({
       status: 'ok',
       database: 'connected',
+      cached: true,
+      app: 'Cove Backend API',
+      version: '1.0.0',
+      timestamp: new Date().toISOString()
+    });
+    return;
+  }
+
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    lastDbCheck = now;
+    lastDbHealthy = true;
+    res.json({
+      status: 'ok',
+      database: 'connected',
+      cached: false,
       app: 'Cove Backend API',
       version: '1.0.0',
       timestamp: new Date().toISOString()
     });
   } catch (error) {
+    lastDbHealthy = false;
     res.status(503).json({
       status: 'degraded',
       database: 'disconnected',

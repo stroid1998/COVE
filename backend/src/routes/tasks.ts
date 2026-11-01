@@ -56,6 +56,16 @@ const toggleSchema = z.object({
 router.use(authenticate);
 router.use(requireAccount);
 
+// Helper: Resolve task by either internal primary key (id) OR client-generated offline ID (clientId)
+// Strictly scoped to the authenticated userId to prevent cross-tenant access.
+export const findOwnedTask = (userId: string, key: string) =>
+  prisma.task.findFirst({
+    where: {
+      userId,
+      OR: [{ id: key }, { clientId: key }]
+    }
+  });
+
 // GET /tasks – list authenticated user's tasks
 router.get('/', async (req: AuthenticatedRequest, res) => {
   try {
@@ -393,9 +403,7 @@ router.post('/hyperfocus', async (req: AuthenticatedRequest, res) => {
 
     const { taskId, extraMinutes, timezoneOffsetMinutes = 0 } = parseResult.data;
 
-    const targetTask = await prisma.task.findFirst({
-      where: { id: taskId, userId }
-    });
+    const targetTask = await findOwnedTask(userId, taskId);
     if (!targetTask || !targetTask.startTime) {
       return res.status(404).json({ success: false, error: 'Task not found or not scheduled' });
     }
@@ -460,13 +468,11 @@ router.post('/hyperfocus', async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// GET /tasks/:id – single task scoped to authenticated user
+// GET /tasks/:id – single task scoped to authenticated user (supports primary id or clientId)
 router.get('/:id', async (req: AuthenticatedRequest, res) => {
   try {
-    const id = String(req.params.id);
-    const task = await prisma.task.findFirst({
-      where: { id, userId: req.user!.id }
-    });
+    const key = String(req.params.id);
+    const task = await findOwnedTask(req.user!.id, key);
     if (!task) return res.status(404).json({ success: false, error: 'Task not found' });
     res.json({ success: true, data: task });
   } catch (error) {
@@ -478,11 +484,11 @@ router.get('/:id', async (req: AuthenticatedRequest, res) => {
 // PATCH /tasks/:id/toggle – toggle task completion idempotently and update XP based on baseUnits
 router.patch('/:id/toggle', async (req: AuthenticatedRequest, res) => {
   try {
-    const id = String(req.params.id);
+    const key = String(req.params.id);
     const userId = req.user!.id;
 
     const [task, user] = await Promise.all([
-      prisma.task.findFirst({ where: { id, userId } }),
+      findOwnedTask(userId, key),
       prisma.user.findUnique({ where: { id: userId } })
     ]);
 
@@ -505,7 +511,7 @@ router.patch('/:id/toggle', async (req: AuthenticatedRequest, res) => {
 
     const [updatedTask, updatedUser] = await prisma.$transaction([
       prisma.task.update({
-        where: { id },
+        where: { id: task.id },
         data: { isCompleted: nextCompleted }
       }),
       prisma.user.update({
@@ -525,15 +531,13 @@ router.patch('/:id/toggle', async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// PATCH /tasks/:id – update task scoped to authenticated user
+// PATCH /tasks/:id – update task scoped to authenticated user (supports primary id or clientId)
 router.patch('/:id', async (req: AuthenticatedRequest, res) => {
   try {
-    const id = String(req.params.id);
+    const key = String(req.params.id);
     const userId = req.user!.id;
 
-    const existing = await prisma.task.findFirst({
-      where: { id, userId }
-    });
+    const existing = await findOwnedTask(userId, key);
     if (!existing) return res.status(404).json({ success: false, error: 'Task not found' });
 
     const parseResult = taskUpdateSchema.safeParse(req.body);
@@ -568,7 +572,7 @@ router.patch('/:id', async (req: AuthenticatedRequest, res) => {
     if (raw.isCompleted !== undefined) data.isCompleted = raw.isCompleted;
 
     const task = await prisma.task.update({
-      where: { id },
+      where: { id: existing.id },
       data
     });
     res.json({ success: true, data: task });
@@ -578,18 +582,16 @@ router.patch('/:id', async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// DELETE /tasks/:id – delete task scoped to authenticated user
+// DELETE /tasks/:id – delete task scoped to authenticated user (supports primary id or clientId)
 router.delete('/:id', async (req: AuthenticatedRequest, res) => {
   try {
-    const id = String(req.params.id);
+    const key = String(req.params.id);
     const userId = req.user!.id;
 
-    const existing = await prisma.task.findFirst({
-      where: { id, userId }
-    });
+    const existing = await findOwnedTask(userId, key);
     if (!existing) return res.status(404).json({ success: false, error: 'Task not found' });
 
-    await prisma.task.delete({ where: { id } });
+    await prisma.task.delete({ where: { id: existing.id } });
     res.status(204).send();
   } catch (error) {
     console.error('[DELETE /tasks/:id] error:', error);

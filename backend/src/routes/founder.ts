@@ -3,6 +3,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import prisma from '../db/prisma.js';
+import { escapeHtml } from '../utils/security.js';
 
 import { env } from '../config.js';
 
@@ -161,6 +162,16 @@ export function founderAuthMiddleware(req: Request, res: Response, next: NextFun
     res.status(401).json({ success: false, error: 'Session expired or invalid. Please re-authenticate.' });
   }
 }
+
+// Blanket router-level guard: strictly enforce founderAuthMiddleware on all routes except public entrypoints
+const PUBLIC_PATHS = new Set(['/', '/api/login', '/public/announcement']);
+router.use((req: Request, res: Response, next: NextFunction) => {
+  if (PUBLIC_PATHS.has(req.path)) {
+    next();
+  } else {
+    founderAuthMiddleware(req, res, next);
+  }
+});
 
 // 1. API: Login & Authenticate
 router.post('/api/login', (req: Request, res: Response): void => {
@@ -466,7 +477,7 @@ router.get('/', (_req: Request, res: Response) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Content-Security-Policy',
-    `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none';`
+    `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none';`
   );
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
@@ -1678,11 +1689,7 @@ router.get('/', (_req: Request, res: Response) => {
       }
     });
 
-    function escapeHtml(s) {
-      return String(s ?? '').replace(/[&<>"']/g, function(c) {
-        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-      });
-    }
+    const escapeHtml = ${escapeHtml.toString()};
 
     function formatMarkdown(text) {
       if (!text) return '';

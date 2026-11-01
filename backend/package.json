@@ -6,7 +6,9 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test:security": "tsx src/tests/securityVerification.ts"
+    "test:security": "tsx src/tests/securityVerification.ts",
+    "test:e2e": "tsx src/tests/vaultE2E.ts",
+    "test": "npm run test:security && npm run test:e2e"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -23,6 +25,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.13.9",
     "@types/supertest": "^7.2.1",
+    "playwright": "^1.64.1",
     "prisma": "^6.4.1",
     "supertest": "^7.3.1",
     "tsx": "^4.19.3",
