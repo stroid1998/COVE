@@ -5,7 +5,7 @@ import express, { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { app } from '../app.js';
 import { env } from '../config.js';
-import { sanitizeSensitivePrompt } from '../utils/security.js';
+import { sanitizeSensitivePrompt, escapeHtml } from '../utils/security.js';
 import { founderAuthMiddleware } from '../routes/founder.js';
 
 console.log('=== RUNNING SECURITY & VULNERABILITY VERIFICATION ===\n');
@@ -44,16 +44,16 @@ async function runTests() {
   assert.strictEqual(forgedRes.status, 401, `Expected 401 for forged token, got ${forgedRes.status}`);
   console.log('   3b: Forged token signature rejected with 401 Unauthorized.');
 
-  // 3c: Guest token rejected by requireAccount
+  // 3c: Negative test for legacy/forged guest token
   const guestToken = jwt.sign(
-    { sub: 'guest_123', email: 'guest@cove.app', tokenVersion: 0, isGuest: true },
+    { sub: 'guest_123', email: 'guest@cove.app', tokenVersion: 0 },
     env.JWT_SECRET,
     { algorithm: 'HS256' }
   );
   const guestRes = await request(app).get('/api/tasks').set('Authorization', `Bearer ${guestToken}`);
-  assert.ok([401, 403].includes(guestRes.status), `Expected 401 or 403 for guest token, got ${guestRes.status}`);
-  console.log('   3c: Guest token strictly rejected with 401/403.');
-  console.log('✅ PASS: Task and user routes strictly fail closed for unauthenticated and guest callers.');
+  assert.strictEqual(guestRes.status, 401, `Expected 401 for unregistered user token, got ${guestRes.status}`);
+  console.log('   3c: Unregistered user token strictly rejected with 401.');
+  console.log('✅ PASS: Task and user routes strictly fail closed for unauthenticated callers.');
 
   // Test 4 (Real Middleware Test): User token and forged token rejected by founderAuthMiddleware
   console.log('\nTest 4: Founder auth middleware strictly rejects regular user tokens and invalid roles...');
@@ -101,16 +101,21 @@ async function runTests() {
   console.log('✅ PASS: founderAuthMiddleware rigorously enforces secret, issuer, audience, and FOUNDER role.');
 
   // Test 5 (Process Test): Boot fails fast when JWT_SECRET is missing or insecure
-  console.log('\nTest 5: Process fails to boot when JWT_SECRET is missing...');
+  console.log('\nTest 5: Process fails to boot when JWT_SECRET is missing with specific error message...');
   const bootCheck = spawnSync('node', ['--input-type=module', '-e', `
     process.env.JWT_SECRET = '';
     process.env.DATABASE_URL = 'postgresql://localhost:5432/db';
-    import('./dist/config.js').then(() => process.exit(0)).catch(() => process.exit(1));
+    import('./dist/config.js').then(() => process.exit(0)).catch((err) => {
+      console.error(err);
+      process.exit(1);
+    });
   `], {
     env: { ...process.env, JWT_SECRET: '' }
   });
   assert.notStrictEqual(bootCheck.status, 0, 'Config parsing must exit with non-zero when JWT_SECRET is missing');
-  console.log('✅ PASS: Boot strictly aborts with non-zero status when JWT_SECRET is missing or invalid.');
+  const outputStr = (bootCheck.stderr?.toString() || '') + (bootCheck.stdout?.toString() || '');
+  assert.ok(/JWT_SECRET/.test(outputStr), 'Error message must explicitly mention JWT_SECRET');
+  console.log('✅ PASS: Boot strictly aborts with non-zero status and explicitly identifies missing JWT_SECRET.');
 
   // Test 6 (Error Handler Test): 500 error hides internal error message and stack
   console.log('\nTest 6: Global error handler masks 500 error messages (zero database leak)...');
@@ -132,17 +137,15 @@ async function runTests() {
   assert.ok(!JSON.stringify(errRes.body).includes('FATAL_POSTGRES_CONNECTION_LEAK'));
   console.log('✅ PASS: Global error handler masks internal 500 errors into generic "Internal server error".');
 
-  // Test 7 (XSS Escape Verification): HTML injection strings safely escaped
-  console.log('\nTest 7: HTML escape function neutralizes tags and script execution...');
-  function escapeHtml(s: string) {
-    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-  }
-  const payload = '<img src=x onerror=alert(1)>';
+  // Test 7 (Real Shipped XSS Escape Verification): Imported function from security.ts tested
+  console.log('\nTest 7: Shipped escapeHtml function neutralizes tags and script execution...');
+  const payload = '<img src=x onerror="window.__xss=1">';
   const escaped = escapeHtml(payload);
   assert.ok(!escaped.includes('<img'), 'Unescaped tag found!');
   assert.ok(!escaped.includes('>'), 'Unescaped bracket found!');
-  assert.strictEqual(escaped, '&lt;img src=x onerror=alert(1)&gt;');
-  console.log('✅ PASS: Payload properly sanitized to HTML entities with 0 unescaped tags.');
+  assert.ok(!escaped.includes('"'), 'Unescaped double quote found!');
+  assert.strictEqual(escaped, '&lt;img src=x onerror=&quot;window.__xss=1&quot;&gt;');
+  console.log('✅ PASS: Shipped escapeHtml properly sanitized all angle brackets and quotes to HTML entities.');
 
   console.log('\n=== ALL SECURITY VERIFICATIONS PASSED ===\n');
 }

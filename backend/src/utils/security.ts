@@ -41,6 +41,19 @@ export async function verifyPassword(password: string, storedHashRecord: string)
 }
 
 /**
+ * Robust HTML entity escaping to neutralize cross-site scripting (XSS) in server-rendered templates.
+ */
+export function escapeHtml(s: unknown): string {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]!));
+}
+
+/**
  * Sensitive medical, psychiatric, and PII patterns for GDPR Article 9 & India DPDP Act 2023 redaction.
  */
 const SENSITIVE_PATTERNS: RegExp[] = [

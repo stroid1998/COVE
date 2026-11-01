@@ -31,14 +31,13 @@ const registerSchema = z.object({
   name: z.string().max(100).optional()
 });
 
-function issueSession(user: { id: string; email: string; name: string | null; tokenVersion: number; isGuest?: boolean }) {
+function issueSession(user: { id: string; email: string; name: string | null; tokenVersion: number }) {
   const token = jwt.sign(
     {
       sub: user.id,
       email: user.email,
       name: user.name,
-      tokenVersion: user.tokenVersion,
-      isGuest: Boolean(user.isGuest)
+      tokenVersion: user.tokenVersion
     },
     env.JWT_SECRET,
     { algorithm: 'HS256', expiresIn: '30d' }

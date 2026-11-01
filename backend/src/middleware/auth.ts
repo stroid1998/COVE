@@ -10,7 +10,6 @@ export interface AuthenticatedUser {
   timezone?: string;
   totalMentalRam: number;
   xpPoints: number;
-  isGuest?: boolean;
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -130,10 +129,6 @@ export const authenticate = async (req: AuthenticatedRequest, res: Response, nex
 export function requireAccount(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
   if (!req.user) {
     res.status(401).json({ success: false, error: 'Unauthorized: Authentication required' });
-    return;
-  }
-  if (req.user.isGuest) {
-    res.status(403).json({ success: false, error: 'Account required' });
     return;
   }
   next();
