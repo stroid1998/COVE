@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy — Capacity</title>
+  <title>Privacy Policy — Cove</title>
   <style>
     :root {
       --bg: #121417;
       --card-bg: #1c1f24;
       --text: #e6e8ec;
       --muted: #9ba1a6;
-      --accent: #6ee7b7;
+      --accent: #9caf88;
       --border: #2e343d;
     }
     body {
@@ -48,7 +48,7 @@
     .badge {
       display: inline-block;
       padding: 4px 10px;
-      background: rgba(110, 231, 183, 0.15);
+      background: rgba(156, 175, 136, 0.15);
       color: var(--accent);
       border-radius: 6px;
       font-size: 0.85rem;
@@ -87,45 +87,45 @@
     <h1>Privacy Policy</h1>
     
     <div class="disclaimer-box">
-      <strong>Non-Medical Disclaimer:</strong> Capacity is a personal productivity, task pacing, and daily energy management application. It is not a medical device, and is not designed to diagnose, treat, prevent, or cure any disease or condition.
+      <strong>Non-Medical Disclaimer:</strong> Cove is a personal productivity, task pacing, and daily cognitive capacity management application engineered for neurodivergent focus. Cove is not a medical device, mental health clinic, or healthcare provider, and is not designed to diagnose, treat, prevent, or cure any clinical condition.
     </div>
 
-    <h2>1. Our Privacy First Philosophy</h2>
-    <p>Capacity was built with privacy and calm at its core. By default, Capacity operates entirely on your physical device in <strong>Guest Mode</strong> without collecting personal identifiable information or sending your daily tasks over the network.</p>
+    <h2>1. Privacy-by-Design Architecture</h2>
+    <p>Cove is built on a strict zero-surveillance architecture. By default, your data stays locally on your device in secure, encrypted storage. We do not sell, rent, broker, or monetize your personal information under any circumstances.</p>
 
     <h2>2. Data Collection and Usage</h2>
-    <h3>A. Guest Mode (Default)</h3>
+    <h3>A. Local & Offline Operation (Default)</h3>
     <ul>
-      <li><strong>Local Storage:</strong> All tasks, schedules, energy estimates, and preferences stay on your device's encrypted local storage.</li>
-      <li><strong>Zero Account Tracking:</strong> You do not need to provide an email, phone number, name, or payment card to use the app in Guest Mode.</li>
+      <li><strong>Local Encryption:</strong> Tasks, timeline schedules, mental energy estimates, and focus logs are encrypted at rest on your device using hardware-backed authenticated encryption (XChaCha20-Poly1305).</li>
+      <li><strong>Zero Account Tracking:</strong> You can use Cove without providing an email, phone number, name, or payment card.</li>
     </ul>
 
-    <h3>B. Registered Account Mode (Optional Cross-Device Sync)</h3>
-    <p>If you choose to create an account to synchronize your commitments across multiple devices:</p>
+    <h3>B. Registered Account Mode (Optional Cloud Sync)</h3>
+    <p>If you choose to register an account to sync tasks across multiple devices:</p>
     <ul>
-      <li><strong>Account Credentials:</strong> We store your email address and an encrypted salted password hash (Argon2id) to verify your identity.</li>
-      <li><strong>Task Data:</strong> Your task titles, dates, and completion status are transmitted over encrypted TLS connections and stored in our database under strictly isolated user tenants.</li>
+      <li><strong>Account Credentials:</strong> We store your email address and a cryptographically salted password hash generated via asynchronous <code>scrypt</code> with constant-time verification.</li>
+      <li><strong>Task Synchronization:</strong> Your task titles, categories, and completion states are transmitted over encrypted TLS 1.3 connections and stored in our database under strictly isolated user tenants.</li>
     </ul>
 
-    <h3>C. Offline & Local Health Shield</h3>
-    <p>Sensitive routines like medication reminders and hydration are classified locally on your device using an offline deterministic parser. Task inputs matching health routines or personal distress patterns are <strong>never</strong> transmitted to third-party cloud AI providers.</p>
+    <h3>C. Health & Medication Privacy Shield</h3>
+    <p>In accordance with GDPR Article 9 and the Digital Personal Data Protection Act (DPDP Act 2023), sensitive health routines—such as medication schedules, therapy sessions, and hydration habits—are parsed exclusively on your physical device using an offline deterministic parser. Health routines and personal distress phrases are <strong>never</strong> transmitted to third-party cloud AI providers.</p>
 
     <h2>3. Data Sharing & Third Parties</h2>
-    <p>We do not sell, rent, monetize, or broker your personal information. We do not integrate third-party ad networks or behavioral advertising trackers.</p>
+    <p>We do not integrate third-party advertising SDKs, behavioural trackers, or data brokers. Third-party cloud AI processing is optional, disabled by default, and strictly scrubbed of all personal identifiers prior to transmission.</p>
 
-    <h2>4. Data Retention and Deletion</h2>
-    <p>You have full ownership of your data at all times:</p>
+    <h2>4. Data Retention, Export & Complete Erasure</h2>
+    <p>You retain absolute ownership of your data at all times:</p>
     <ul>
-      <li><strong>In-App Deletion:</strong> Tap <em>Settings &rarr; Delete Account & Wipe Local Data</em> to erase your account and all associated tasks instantly from both your device and cloud servers.</li>
-      <li><strong>Web Deletion Portal:</strong> You can submit a deletion request anytime at our public web portal: <a href="/delete-account">https://capacity.app/delete-account</a>.</li>
+      <li><strong>In-App Immediate Purge:</strong> Navigate to <em>Settings &rarr; Delete Account & Wipe Data</em> to instantly purge all stored records from both your physical device and cloud database.</li>
+      <li><strong>Public Web Deletion Portal:</strong> In compliance with Apple App Store Guideline 5.1.1(v) and Google Play Data Safety policies, you can request permanent cloud account deletion at any time via our web portal: <a href="/delete-account">/delete-account</a>.</li>
     </ul>
 
-    <h2>5. Contact Us</h2>
-    <p>If you have questions about this policy or your personal data, contact us at:</p>
-    <p><strong>Email:</strong> <a href="mailto:support@capacity.app">support@capacity.app</a></p>
+    <h2>5. Contact Information</h2>
+    <p>If you have questions regarding this Privacy Policy or wish to exercise your data rights, contact our Data Protection Officer at:</p>
+    <p><strong>Email:</strong> <a href="mailto:privacy@cove.app">privacy@cove.app</a></p>
 
     <footer>
-      <div>&copy; 2026 Capacity Planner. All rights reserved.</div>
+      <div>&copy; 2026 Cove App. All rights reserved.</div>
       <div>
         <a href="/terms">Terms of Service</a> &bull; 
         <a href="/delete-account">Account Deletion</a>
