@@ -44,7 +44,7 @@ export interface TransitionBuffer {
 export type TimelineItem = (Task & { isBuffer?: false }) | TransitionBuffer;
 
 export const createTaskSchema = z.object({
-  title: z.string().min(1, 'Task title is required'),
+  title: z.string().min(1, 'Task title is required').max(255, 'Task title cannot exceed 255 characters'),
   startTime: z.string().datetime().nullable().optional(),
   durationMinutes: z.number().int().positive().nullable().optional(),
   ramCost: z.number().int().min(1).max(32).default(1),
@@ -56,7 +56,7 @@ export const createTaskSchema = z.object({
 });
 
 export const updateTaskSchema = z.object({
-  title: z.string().min(1).optional(),
+  title: z.string().min(1).max(255, 'Task title cannot exceed 255 characters').optional(),
   startTime: z.string().datetime().nullable().optional(),
   durationMinutes: z.number().int().positive().nullable().optional(),
   ramCost: z.number().int().min(1).max(32).optional(),
@@ -68,13 +68,13 @@ export const updateTaskSchema = z.object({
 });
 
 export const breakdownTaskSchema = z.object({
-  title: z.string().min(1, 'Task title is required'),
+  title: z.string().min(1, 'Task title is required').max(255, 'Task title cannot exceed 255 characters'),
   category: z.enum(['FOCUS', 'ADMIN', 'MEETINGS', 'REST']).optional(),
   userId: z.string().optional()
 });
 
 export const parseAiTaskSchema = z.object({
-  prompt: z.string().min(1, 'Prompt cannot be empty'),
+  prompt: z.string().min(1, 'Prompt cannot be empty').max(500, 'Prompt cannot exceed 500 characters'),
   userId: z.string().optional(),
   currentDate: z.string().datetime().optional()
 });

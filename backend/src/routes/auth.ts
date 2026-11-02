@@ -45,7 +45,7 @@ function issueSession(user: { id: string; email: string; name: string | null; to
       tokenVersion: user.tokenVersion
     },
     env.JWT_SECRET,
-    { algorithm: 'HS256', expiresIn: '30d' }
+    { algorithm: 'HS256', expiresIn: '7d' }
   );
   return token;
 }
