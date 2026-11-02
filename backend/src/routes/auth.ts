@@ -26,14 +26,14 @@ const FAIL_AUTH = { success: false, error: 'Invalid email or password' };
 let dummyHash: string | undefined;
 
 const loginSchema = z.object({
-  email: z.string().email().transform(v => v.toLowerCase().trim()),
+  email: z.string().email().max(254, 'Email cannot exceed 254 characters').transform(v => v.toLowerCase().trim()),
   password: z.string().min(1, 'Password is required').max(128, 'Password cannot exceed 128 characters')
 });
 
 const registerSchema = z.object({
-  email: z.string().email().transform(v => v.toLowerCase().trim()),
+  email: z.string().email().max(254, 'Email cannot exceed 254 characters').transform(v => v.toLowerCase().trim()),
   password: z.string().min(8, 'Password must be at least 8 characters').max(128, 'Password cannot exceed 128 characters'),
-  name: z.string().max(100).optional()
+  name: z.string().max(100, 'Name cannot exceed 100 characters').optional()
 });
 
 function issueSession(user: { id: string; email: string; name: string | null; tokenVersion: number }) {

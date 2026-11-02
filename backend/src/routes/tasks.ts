@@ -6,6 +6,8 @@ import { getUserLocalDateStr, getUserNineAmUtc } from '../utils/dateUtils.js';
 
 const router = Router();
 
+const taskIdParamSchema = z.string().min(1).max(128);
+
 const taskCreateSchema = z.object({
   id: z.string().min(1).max(128).optional(),
   clientId: z.string().min(1).max(128).optional(),
@@ -469,6 +471,7 @@ router.post('/hyperfocus', async (req: AuthenticatedRequest, res) => {
 // GET /tasks/:id – single task scoped to authenticated user (supports primary id or clientId)
 router.get('/:id', async (req: AuthenticatedRequest, res) => {
   try {
+    if (!req.params.id || req.params.id.length > 128) return res.status(400).json({ success: false, error: 'Invalid task ID' });
     const key = String(req.params.id);
     const task = await findOwnedTask(req.user!.id, key);
     if (!task) return res.status(404).json({ success: false, error: 'Task not found' });
@@ -482,6 +485,7 @@ router.get('/:id', async (req: AuthenticatedRequest, res) => {
 // PATCH /tasks/:id/toggle – toggle task completion idempotently and update XP based on baseUnits
 router.patch('/:id/toggle', async (req: AuthenticatedRequest, res) => {
   try {
+    if (!req.params.id || req.params.id.length > 128) return res.status(400).json({ success: false, error: 'Invalid task ID' });
     const key = String(req.params.id);
     const userId = req.user!.id;
 
@@ -532,6 +536,7 @@ router.patch('/:id/toggle', async (req: AuthenticatedRequest, res) => {
 // PATCH /tasks/:id – update task scoped to authenticated user (supports primary id or clientId)
 router.patch('/:id', async (req: AuthenticatedRequest, res) => {
   try {
+    if (!req.params.id || req.params.id.length > 128) return res.status(400).json({ success: false, error: 'Invalid task ID' });
     const key = String(req.params.id);
     const userId = req.user!.id;
 
@@ -583,6 +588,7 @@ router.patch('/:id', async (req: AuthenticatedRequest, res) => {
 // DELETE /tasks/:id – delete task scoped to authenticated user (supports primary id or clientId)
 router.delete('/:id', async (req: AuthenticatedRequest, res) => {
   try {
+    if (!req.params.id || req.params.id.length > 128) return res.status(400).json({ success: false, error: 'Invalid task ID' });
     const key = String(req.params.id);
     const userId = req.user!.id;
 
