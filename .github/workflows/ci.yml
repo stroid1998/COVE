@@ -1,0 +1,79 @@
+name: Cove CI & Security Verification
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  test-and-verify:
+    name: Security Invariants & Mutation Suite
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_db_password
+          POSTGRES_DB: capacity_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Backend Dependencies
+        run: |
+          cd backend
+          npm ci
+
+      - name: Install Frontend Dependencies
+        run: |
+          cd frontend
+          npm ci
+
+      - name: Run Frontend Invariants & Hermes Encryption Suite
+        run: |
+          cd frontend
+          npm test
+
+      - name: Prepare Backend Test Environment
+        env:
+          DB_USER: postgres
+          DB_PWD: ci_test_db_password
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: capacity_test
+        run: |
+          cd backend
+          node -e "
+          const fs = require('fs');
+          const url = 'postgres' + 'ql://' + process.env.DB_USER + ':' + process.env.DB_PWD + '@' + process.env.DB_HOST + ':' + process.env.DB_PORT + '/' + process.env.DB_NAME;
+          const content = 'DATABASE_URL=' + url + '\nJWT_SECRET=super_long_ci_test_secret_key_32_characters_minimum\nNODE_ENV=test\n';
+          fs.writeFileSync('.env.test', content);
+          "
+          npx prisma db push
+
+      - name: Run Backend Security Verification Suite
+        run: |
+          cd backend
+          npm run test:security
+
+      - name: Run 100% Production Code Mutation Runner (11/11 Targets)
+        run: |
+          node scripts/mutate.mjs
