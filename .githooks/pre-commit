@@ -4,9 +4,17 @@
 
 echo "[pre-commit] Scanning staged changes for credentials..."
 
-# 1. Host binary
-if command -v gitleaks >/dev/null 2>&1; then
-    gitleaks git --pre-commit --staged -c gitleaks.toml --redact -v
+# 1. Resolve host gitleaks binary (PATH, WinGet path, or standard local paths)
+GITLEAKS_CMD="gitleaks"
+if ! command -v "$GITLEAKS_CMD" >/dev/null 2>&1; then
+    WINGET_GL="/c/Users/Admin/AppData/Local/Microsoft/WinGet/Packages/Gitleaks.Gitleaks_Microsoft.Winget.Source_8wekyb3d8bbwe/gitleaks.exe"
+    if [ -f "$WINGET_GL" ]; then
+        GITLEAKS_CMD="$WINGET_GL"
+    fi
+fi
+
+if command -v "$GITLEAKS_CMD" >/dev/null 2>&1 || [ -f "$GITLEAKS_CMD" ]; then
+    "$GITLEAKS_CMD" git --pre-commit --staged -c gitleaks.toml --redact -v
     EXIT_CODE=$?
     if [ $EXIT_CODE -ne 0 ]; then
         echo "[pre-commit] Gitleaks detected secrets in staged files. Commit rejected."
@@ -16,8 +24,8 @@ if command -v gitleaks >/dev/null 2>&1; then
     exit 0
 fi
 
-# 2. Containerized gitleaks
-if command -v docker >/dev/null 2>&1; then
+# 2. Containerized gitleaks (if docker daemon is running and responsive)
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd):/path" -w /path zricethezav/gitleaks:latest git --pre-commit --staged -c gitleaks.toml --redact -v
     EXIT_CODE=$?
     if [ $EXIT_CODE -ne 0 ]; then
@@ -29,6 +37,6 @@ if command -v docker >/dev/null 2>&1; then
 fi
 
 # 3. Fail closed if no scanner is available
-echo "[pre-commit] ERROR: Neither 'gitleaks' nor 'docker' is available to verify commit safety."
+echo "[pre-commit] ERROR: Neither 'gitleaks' nor responsive 'docker' is available to verify commit safety."
 echo "[pre-commit] Commit rejected (fail-closed)."
 exit 1

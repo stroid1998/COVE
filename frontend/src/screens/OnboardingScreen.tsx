@@ -22,7 +22,6 @@ export const OnboardingScreen: React.FC = () => {
   const [selectedMetaphor, setSelectedMetaphor] = useState<CapacityMetaphor>('SPOONS');
   const [isAdultConfirmed, setIsAdultConfirmed] = useState<boolean>(false);
   const [isConsentGiven, setIsConsentGiven] = useState<boolean>(false);
-  const [hasAcknowledgedOffline, setHasAcknowledgedOffline] = useState<boolean>(true);
 
   const handleNextStep = () => {
     if (step === 1) {
@@ -30,8 +29,6 @@ export const OnboardingScreen: React.FC = () => {
     } else if (step === 2) {
       setStep(3);
     } else if (step === 3) {
-      setStep(4);
-    } else if (step === 4) {
       if (!isAdultConfirmed || !isConsentGiven) {
         return;
       }
@@ -39,20 +36,15 @@ export const OnboardingScreen: React.FC = () => {
     }
   };
 
-  const handleSkipToConsent = () => {
-    setStep(4);
-  };
-
   const metaphorsList: CapacityMetaphor[] = ['SPOONS', 'ENERGY', 'FUEL'];
-
-  const canProceed = step !== 4 || (isAdultConfirmed && isConsentGiven);
+  const canProceed = step !== 3 || (isAdultConfirmed && isConsentGiven);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Header Indicator */}
+        {/* Clean Progress Row (3 Steps) */}
         <View style={styles.progressRow}>
-          {[1, 2, 3, 4].map((s) => (
+          {[1, 2, 3].map((s) => (
             <View
               key={s}
               style={[
@@ -66,7 +58,7 @@ export const OnboardingScreen: React.FC = () => {
           ))}
         </View>
 
-        {/* Step 1: Greeting & Name */}
+        {/* Step 1: Welcome & Name */}
         {step === 1 && (
           <View style={styles.stepBox}>
             <Text style={styles.emojiHeading}>🏝️</Text>
@@ -74,7 +66,7 @@ export const OnboardingScreen: React.FC = () => {
               Welcome to Cove
             </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              A calm planner engineered for executive dysfunction, ADHD, and busy minds. No guilt, no overdue alarms.
+              A calm planner engineered for executive dysfunction and busy minds. No guilt, no overdue alarms.
             </Text>
 
             <View style={styles.inputGroup}>
@@ -97,99 +89,30 @@ export const OnboardingScreen: React.FC = () => {
                 autoFocus
               />
             </View>
-          </View>
-        )}
 
-        {/* Step 2: Theme Selection */}
-        {step === 2 && (
-          <View style={styles.stepBox}>
-            <Text style={styles.emojiHeading}>🎨</Text>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Choose Your Visual Comfort
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Pick the lighting that feels best for your eyes and nervous system. You can change this anytime.
-            </Text>
-
-            <View style={styles.themesCol}>
-              <TouchableOpacity
-                style={[
-                  styles.themeCard,
-                  {
-                    backgroundColor: '#F7F5F0',
-                    borderColor: selectedTheme === 'light' ? '#4A5D4E' : '#DCD7CE',
-                    borderWidth: selectedTheme === 'light' ? 2.5 : 1
-                  }
-                ]}
-                onPress={() => {
-                  setSelectedTheme('light');
-                  setThemeMode('light');
-                }}
-              >
-                <Text style={{ color: '#2C2A29', fontWeight: '700', fontSize: 16 }}>
-                  🌤️ Warm Light Mode
-                </Text>
-                <Text style={{ color: '#5C5854', fontSize: 13, marginTop: 4 }}>
-                  Soothing stone and parchment. Gentle on sensitive eyes.
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.themeCard,
-                  {
-                    backgroundColor: '#1C1C1E',
-                    borderColor: selectedTheme === 'dark' ? '#9CAF88' : '#38383C',
-                    borderWidth: selectedTheme === 'dark' ? 2.5 : 1
-                  }
-                ]}
-                onPress={() => {
-                  setSelectedTheme('dark');
-                  setThemeMode('dark');
-                }}
-              >
-                <Text style={{ color: '#E8E6E1', fontWeight: '700', fontSize: 16 }}>
-                  🌙 Cozy Dark Mode
-                </Text>
-                <Text style={{ color: '#B0ACA5', fontSize: 13, marginTop: 4 }}>
-                  Soft dark slate, avoiding stark black. Reduces bedtime eye fatigue.
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.themeCard,
-                  {
-                    backgroundColor: '#FFFFFF',
-                    borderColor: selectedTheme === 'high_contrast' ? '#1D4A27' : '#DCD7CE',
-                    borderWidth: selectedTheme === 'high_contrast' ? 3 : 1
-                  }
-                ]}
-                onPress={() => {
-                  setSelectedTheme('high_contrast');
-                  setThemeMode('high_contrast');
-                }}
-              >
-                <Text style={{ color: '#141414', fontWeight: '800', fontSize: 16 }}>
-                  ☀️ High-Contrast (Outdoor)
-                </Text>
-                <Text style={{ color: '#33312E', fontSize: 13, marginTop: 4 }}>
-                  Deep high-readability tones tailored for sunlight and visual clarity.
+            {/* Quick link to login if already an existing user */}
+            <View style={styles.loginShortcutRow}>
+              <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
+                Already have an account?{' '}
+              </Text>
+              <TouchableOpacity onPress={() => setActiveScreen('auth')}>
+                <Text style={{ color: colors.accent, fontWeight: '700', fontSize: 14 }}>
+                  Sign In
                 </Text>
               </TouchableOpacity>
             </View>
           </View>
         )}
 
-        {/* Step 3: Capacity Metaphor */}
-        {step === 3 && (
+        {/* Step 2: Theme & Energy Perception */}
+        {step === 2 && (
           <View style={styles.stepBox}>
             <Text style={styles.emojiHeading}>⚡</Text>
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              How do you perceive your energy?
+              How do you track energy?
             </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Instead of watching rigid clock minutes, Cove tracks your finite cognitive energy.
+              Instead of rigid clock deadlines, Cove balances your daily mental bandwidth.
             </Text>
 
             <View style={styles.themesCol}>
@@ -224,18 +147,60 @@ export const OnboardingScreen: React.FC = () => {
                 );
               })}
             </View>
+
+            {/* Quick Theme Toggle */}
+            <View style={{ marginTop: 20 }}>
+              <Text style={[styles.inputLabel, { color: colors.textPrimary, marginBottom: 8 }]}>
+                Visual Theme
+              </Text>
+              <View style={styles.themeToggleRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.themeToggleBtn,
+                    {
+                      borderColor: selectedTheme === 'light' ? colors.accent : colors.border,
+                      borderWidth: selectedTheme === 'light' ? 2 : 1,
+                      backgroundColor: colors.surface
+                    }
+                  ]}
+                  onPress={() => {
+                    setSelectedTheme('light');
+                    setThemeMode('light');
+                  }}
+                >
+                  <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>🌤️ Warm Light</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.themeToggleBtn,
+                    {
+                      borderColor: selectedTheme === 'dark' ? colors.accent : colors.border,
+                      borderWidth: selectedTheme === 'dark' ? 2 : 1,
+                      backgroundColor: colors.surface
+                    }
+                  ]}
+                  onPress={() => {
+                    setSelectedTheme('dark');
+                    setThemeMode('dark');
+                  }}
+                >
+                  <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>🌙 Slate Dark</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         )}
 
-        {/* Step 4: Neutral 18+ Age Verification & Affirmative Privacy Consent */}
-        {step === 4 && (
+        {/* Step 3: Privacy & Essentials */}
+        {step === 3 && (
           <View style={styles.stepBox}>
             <Text style={styles.emojiHeading}>🛡️</Text>
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Age Verification & Privacy Consent
+              Privacy & Self-Care
             </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Cove is engineered for adult self-care and executive dysfunction management. Your data stays locally encrypted on your device.
+              Your tasks are stored locally with AES-256 encryption. We never sell or share your data.
             </Text>
 
             <View style={styles.themesCol}>
@@ -266,7 +231,7 @@ export const OnboardingScreen: React.FC = () => {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.consentTitle, { color: colors.textPrimary }]}>
-                      Age Verification (Required)
+                      Age Requirement (18+)
                     </Text>
                     <Text style={[styles.consentDesc, { color: colors.textSecondary }]}>
                       I confirm that I am 18 years of age or older.
@@ -275,7 +240,7 @@ export const OnboardingScreen: React.FC = () => {
                 </View>
               </TouchableOpacity>
 
-              {/* Checkbox 2: GDPR Art 9 / DPDP Affirmative Consent */}
+              {/* Checkbox 2: Consent */}
               <TouchableOpacity
                 style={[
                   styles.consentCard,
@@ -302,52 +267,19 @@ export const OnboardingScreen: React.FC = () => {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.consentTitle, { color: colors.textPrimary }]}>
-                      Cognitive Schedule Processing (Required)
+                      Private Self-Care Pacing
                     </Text>
                     <Text style={[styles.consentDesc, { color: colors.textSecondary }]}>
-                      I provide affirmative consent for Cove to process my daily task budgets, energy pacing, and focus routines strictly on-device in accordance with GDPR Art. 9 & India DPDP Act 2023.
+                      I consent to Cove calculating task budgets and energy pacing on my device.
                     </Text>
                   </View>
                 </View>
               </TouchableOpacity>
-
-              {/* Notice 3: Offline-first transparency */}
-              <View
-                style={[
-                  styles.consentCard,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                    borderWidth: 1,
-                    opacity: 0.95
-                  }
-                ]}
-              >
-                <View style={styles.checkboxRow}>
-                  <Text style={{ fontSize: 20 }}>🔒</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.consentTitle, { color: colors.textPrimary }]}>
-                      AES-256 Offline Storage
-                    </Text>
-                    <Text style={[styles.consentDesc, { color: colors.textSecondary }]}>
-                      Your schedule is encrypted at rest using device keychain keys. No cloud synchronization or third-party telemetry occurs without your explicit opt-in.
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              {!isAdultConfirmed && (
-                <View style={[styles.noticeBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <Text style={[styles.noticeText, { color: colors.textSecondary }]}>
-                    ℹ️ <Text style={{ fontWeight: '600' }}>Note for younger audiences:</Text> Cove is tailored for adults. If you are under 18, please consult parents or educational support counselors.
-                  </Text>
-                </View>
-              )}
             </View>
           </View>
         )}
 
-        {/* Buttons Row */}
+        {/* Bottom Actions */}
         <View style={styles.bottomActions}>
           <TouchableOpacity
             style={[
@@ -361,7 +293,7 @@ export const OnboardingScreen: React.FC = () => {
             disabled={!canProceed}
           >
             <Text style={styles.primaryBtnText}>
-              {step === 4 ? "Enter Cove" : 'Continue'}
+              {step === 3 ? 'Enter Cove' : 'Continue'}
             </Text>
           </TouchableOpacity>
 
@@ -370,13 +302,6 @@ export const OnboardingScreen: React.FC = () => {
               <TouchableOpacity onPress={() => setStep(step - 1)}>
                 <Text style={[styles.subActionText, { color: colors.textSecondary }]}>
                   Back
-                </Text>
-              </TouchableOpacity>
-            )}
-            {step < 4 && (
-              <TouchableOpacity onPress={handleSkipToConsent}>
-                <Text style={[styles.subActionText, { color: colors.textMuted }]}>
-                  Skip Preferences
                 </Text>
               </TouchableOpacity>
             )}
@@ -393,7 +318,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 24,
-    maxWidth: 500,
+    maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
     flexGrow: 1,
@@ -402,32 +327,32 @@ const styles = StyleSheet.create({
   progressRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 28
+    marginBottom: 24
   },
   progressBar: {
     height: 4,
     borderRadius: 2
   },
   stepBox: {
-    marginBottom: 32
+    marginBottom: 28
   },
   emojiHeading: {
-    fontSize: 44,
-    marginBottom: 12
+    fontSize: 40,
+    marginBottom: 10
   },
   title: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '800',
     marginBottom: 8,
     letterSpacing: -0.3
   },
   subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 24
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 20
   },
   inputGroup: {
-    marginTop: 8
+    marginTop: 4
   },
   inputLabel: {
     fontSize: 14,
@@ -435,52 +360,63 @@ const styles = StyleSheet.create({
     marginBottom: 8
   },
   textInput: {
-    height: 52,
+    height: 48,
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 16,
     fontSize: 16
   },
+  loginShortcutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 18
+  },
   themesCol: {
     gap: 12
   },
-  themeCard: {
-    padding: 16,
-    borderRadius: 14
+  themeToggleRow: {
+    flexDirection: 'row',
+    gap: 12
+  },
+  themeToggleBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderRadius: 10
   },
   metaphorCard: {
-    padding: 16,
-    borderRadius: 14
+    padding: 14,
+    borderRadius: 12
   },
   metaphorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14
+    gap: 12
   },
   metaphorIcon: {
-    fontSize: 28
+    fontSize: 26
   },
   metaphorTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
     marginBottom: 2
   },
   metaphorDesc: {
-    fontSize: 13,
-    lineHeight: 18
+    fontSize: 12,
+    lineHeight: 16
   },
   consentCard: {
-    padding: 16,
-    borderRadius: 14
+    padding: 14,
+    borderRadius: 12
   },
   checkboxRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 14
+    gap: 12
   },
   checkboxBox: {
-    width: 24,
-    height: 24,
+    width: 22,
+    height: 22,
     borderRadius: 6,
     borderWidth: 2,
     justifyContent: 'center',
@@ -490,51 +426,36 @@ const styles = StyleSheet.create({
   checkmarkText: {
     color: '#FFFFFF',
     fontWeight: '800',
-    fontSize: 14,
-    lineHeight: 16
+    fontSize: 13,
+    lineHeight: 15
   },
   consentTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
-    marginBottom: 4
+    marginBottom: 2
   },
   consentDesc: {
-    fontSize: 13,
-    lineHeight: 18
-  },
-  noticeBox: {
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginTop: 4
-  },
-  noticeText: {
     fontSize: 12,
-    lineHeight: 17
+    lineHeight: 16
   },
   bottomActions: {
-    gap: 16
+    gap: 14
   },
   primaryBtn: {
-    height: 52,
-    borderRadius: 14,
+    height: 48,
+    borderRadius: 12,
     justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2
+    alignItems: 'center'
   },
   primaryBtnText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700'
   },
   subActionsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8
+    justifyContent: 'flex-start',
+    paddingHorizontal: 4
   },
   subActionText: {
     fontSize: 14,
