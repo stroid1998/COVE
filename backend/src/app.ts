@@ -39,6 +39,21 @@ app.use((req, res, next) => {
   next();
 });
 
+// Root status endpoint
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    app: 'Cove Backend API',
+    status: 'online',
+    version: '1.0.0',
+    endpoints: {
+      health: '/api/health',
+      privacy: '/privacy',
+      terms: '/terms',
+      deleteAccount: '/delete-account'
+    }
+  });
+});
+
 // Static liveness probe for orchestrators / container HEALTHCHECK (zero database overhead)
 app.get('/livez', (_req: Request, res: Response) => {
   res.status(200).send('OK');
