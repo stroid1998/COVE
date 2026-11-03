@@ -39,7 +39,9 @@ async function startServer() {
   }
 }
 
-const serverPromise = startServer();
+// Standalone / container server boot (disabled under serverless platforms like Vercel)
+if (!process.env.VERCEL) {
+  startServer();
+}
 
 export default app;
-export { serverPromise };
