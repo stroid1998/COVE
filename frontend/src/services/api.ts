@@ -8,7 +8,21 @@ import {
 } from '../types';
 import { SecureTokenStorage } from './secureStorage';
 
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000/api';
+// Resolve API base URL:
+// 1. Explicit EXPO_PUBLIC_API_URL
+// 2. On Web: if origin is available (e.g. deployed on Vercel), fall back to same origin /api
+// 3. Fallback to localhost:4000/api
+const getApiBase = (): string => {
+  if (process.env.EXPO_PUBLIC_API_URL) {
+    return process.env.EXPO_PUBLIC_API_URL.replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location && window.location.origin) {
+    return `${window.location.origin}/api`;
+  }
+  return 'http://localhost:4000/api';
+};
+
+const API_BASE = getApiBase();
 let currentAuthToken: string | null = null;
 
 export const setApiAuthToken = async (token: string | null) => {
