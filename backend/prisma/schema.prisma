@@ -23,6 +23,11 @@ model User {
   passwordHash      String
   tokenVersion      Int       @default(0)
   lastReferralShareTime DateTime?
+  emailVerified     Boolean   @default(true)
+  verificationToken String?
+  verificationExpires DateTime?
+  passwordResetToken String?
+  passwordResetExpires DateTime?
   tasks             Task[]
 }
 
@@ -42,12 +47,25 @@ model Task {
   description     String?
   baseUnits       Int       @default(30)
   plannedDate     String?
+  deletedAt       DateTime?
   updatedAt       DateTime  @default(now()) @updatedAt
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, plannedDate])
   @@index([userId, isCompleted, startTime])
   @@unique([userId, clientId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String
+  target    String?
+  metadata  String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([actorId, createdAt])
 }
 
 enum Category {

@@ -15,7 +15,8 @@ const schema = z.object({
   FOUNDER_SECRET_KEY: z.string().min(16, 'FOUNDER_SECRET_KEY must be at least 16 characters').optional(),
   FOUNDER_JWT_SECRET: z.string().min(32, 'FOUNDER_JWT_SECRET must be at least 32 characters').optional(),
   GEMINI_API_KEY: z.string().optional(),
-  ENABLE_CLOUD_AI: z.enum(['true', 'false']).default('false')
+  ENABLE_CLOUD_AI: z.enum(['true', 'false']).default('false'),
+  REQUIRE_EMAIL_VERIFICATION: z.enum(['true', 'false']).default('false')
 }).superRefine((e, ctx) => {
   if (e.ENABLE_FOUNDER_VAULT === 'true') {
     if (!e.FOUNDER_SECRET_KEY) {
@@ -38,6 +39,13 @@ const schema = z.object({
       code: z.ZodIssueCode.custom,
       path: ['FOUNDER_JWT_SECRET'],
       message: 'FOUNDER_JWT_SECRET must be distinct and differ from JWT_SECRET'
+    });
+  }
+  if (e.NODE_ENV === 'production' && e.REQUIRE_EMAIL_VERIFICATION !== 'true') {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['REQUIRE_EMAIL_VERIFICATION'],
+      message: 'REQUIRE_EMAIL_VERIFICATION must be set to true in production environment'
     });
   }
 });

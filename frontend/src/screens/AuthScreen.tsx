@@ -6,20 +6,23 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  SafeAreaView
+  SafeAreaView,
+  ActivityIndicator
 } from 'react-native';
 import { useCapacityStore } from '../store/useCapacityStore';
 import { THEME_PALETTES } from '../constants/theme';
 
 export const AuthScreen: React.FC = () => {
-  const { themeMode, loginUser, registerUser, setActiveScreen } = useCapacityStore();
+  const { themeMode, loginUser, registerUser, requestPasswordReset, setActiveScreen } = useCapacityStore();
   const colors = THEME_PALETTES[themeMode];
 
-  const [isSignUp, setIsSignUp] = useState<boolean>(false);
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [name, setName] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const handleSubmit = async () => {
     const trimmedEmail = email.trim();
@@ -27,25 +30,49 @@ export const AuthScreen: React.FC = () => {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
-    if (isSignUp) {
-      if (password.length < 8) {
-        setErrorMessage('Password must be at least 8 characters for account security.');
-        return;
-      }
-    } else {
-      if (!password) {
-        setErrorMessage('Please enter your password.');
-        return;
-      }
-    }
 
     setErrorMessage(null);
-    const res = isSignUp
-      ? await registerUser(trimmedEmail, password, name.trim() || undefined)
-      : await loginUser(trimmedEmail, password);
+    setInfoMessage(null);
+    setIsSubmitting(true);
 
-    if (res && !res.success) {
-      setErrorMessage(res.error || 'Authentication failed. Please verify your credentials.');
+    try {
+      if (mode === 'forgot') {
+        const res = await requestPasswordReset(trimmedEmail);
+        setIsSubmitting(false);
+        if (res.success) {
+          setInfoMessage(res.message || 'If an account exists, password reset instructions have been sent.');
+        } else {
+          setErrorMessage(res.message || 'Failed to request password reset.');
+        }
+        return;
+      }
+
+      if (mode === 'signup') {
+        if (password.length < 8) {
+          setIsSubmitting(false);
+          setErrorMessage('Password must be at least 8 characters for account security.');
+          return;
+        }
+        const res = await registerUser(trimmedEmail, password, name.trim() || undefined);
+        setIsSubmitting(false);
+        if (res && !res.success) {
+          setErrorMessage(res.error || 'Authentication failed. Please verify your credentials.');
+        }
+      } else {
+        if (!password) {
+          setIsSubmitting(false);
+          setErrorMessage('Please enter your password.');
+          return;
+        }
+        const res = await loginUser(trimmedEmail, password);
+        setIsSubmitting(false);
+        if (res && !res.success) {
+          setErrorMessage(res.error || 'Authentication failed. Please verify your credentials.');
+        }
+      }
+    } catch (e: any) {
+      setIsSubmitting(false);
+      setErrorMessage(e?.message || 'Unexpected authentication error.');
     }
   };
 
@@ -53,15 +80,21 @@ export const AuthScreen: React.FC = () => {
     setActiveScreen('home');
   };
 
+  const getSubtitle = () => {
+    if (mode === 'forgot') return 'Reset your password securely';
+    if (mode === 'signup') return 'Create your calm account';
+    return 'Welcome back to your safe space';
+  };
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Brand Header */}
         <View style={styles.header}>
-          <Text style={styles.logo}>🏝️</Text>
+          <Text style={styles.logo}>🌿</Text>
           <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>Cove</Text>
           <Text style={[styles.brandSubtitle, { color: colors.textSecondary }]}>
-            {isSignUp ? 'Create your calm account' : 'Welcome back to your safe space'}
+            {getSubtitle()}
           </Text>
         </View>
 
@@ -73,7 +106,13 @@ export const AuthScreen: React.FC = () => {
             </View>
           )}
 
-          {isSignUp && (
+          {infoMessage && (
+            <View style={styles.infoBox}>
+              <Text style={styles.infoText}>{infoMessage}</Text>
+            </View>
+          )}
+
+          {mode === 'signup' && (
             <View style={styles.fieldGroup}>
               <Text style={[styles.label, { color: colors.textPrimary }]}>Your Name</Text>
               <TextInput
@@ -82,6 +121,7 @@ export const AuthScreen: React.FC = () => {
                 placeholderTextColor={colors.textMuted}
                 value={name}
                 onChangeText={setName}
+                autoCorrect={false}
               />
             </View>
           )}
@@ -94,45 +134,87 @@ export const AuthScreen: React.FC = () => {
               placeholderTextColor={colors.textMuted}
               keyboardType="email-address"
               autoCapitalize="none"
+              autoCorrect={false}
               value={email}
               onChangeText={setEmail}
             />
           </View>
 
-          <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: colors.textPrimary }]}>Password</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: colors.background, color: colors.textPrimary, borderColor: colors.border }]}
-              placeholder="••••••••"
-              placeholderTextColor={colors.textMuted}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
-          </View>
+          {mode !== 'forgot' && (
+            <View style={styles.fieldGroup}>
+              <View style={styles.labelRow}>
+                <Text style={[styles.label, { color: colors.textPrimary }]}>Password</Text>
+                {mode === 'signin' && (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setMode('forgot');
+                      setErrorMessage(null);
+                      setInfoMessage(null);
+                    }}
+                  >
+                    <Text style={[styles.forgotText, { color: colors.accent }]}>
+                      Forgot password?
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+              <TextInput
+                style={[styles.input, { backgroundColor: colors.background, color: colors.textPrimary, borderColor: colors.border }]}
+                placeholder="••••••••"
+                placeholderTextColor={colors.textMuted}
+                secureTextEntry
+                value={password}
+                onChangeText={setPassword}
+              />
+            </View>
+          )}
 
           <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: colors.accent }]}
+            style={[styles.submitBtn, { backgroundColor: colors.accent, opacity: isSubmitting ? 0.7 : 1 }]}
             onPress={handleSubmit}
+            disabled={isSubmitting}
             activeOpacity={0.8}
           >
-            <Text style={styles.submitBtnText}>
-              {isSignUp ? 'Create Account' : 'Sign In'}
-            </Text>
+            {isSubmitting ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.submitBtnText}>
+                {mode === 'forgot' ? 'Send Reset Link' : (mode === 'signup' ? 'Create Account' : 'Sign In')}
+              </Text>
+            )}
           </TouchableOpacity>
 
-          {/* Toggle Login / Signup */}
-          <TouchableOpacity
-            style={styles.toggleRow}
-            onPress={() => {
-              setIsSignUp(!isSignUp);
-              setErrorMessage(null);
-            }}
-          >
-            <Text style={[styles.toggleText, { color: colors.textSecondary }]}>
-              {isSignUp ? 'Already have an account? Sign In' : "Don't have an account yet? Create one"}
-            </Text>
-          </TouchableOpacity>
+          {/* Toggle Login / Signup / Back */}
+          {mode === 'forgot' ? (
+            <TouchableOpacity
+              style={styles.toggleRow}
+              onPress={() => {
+                setMode('signin');
+                setErrorMessage(null);
+                setInfoMessage(null);
+              }}
+            >
+              <Text style={[styles.toggleText, { color: colors.textSecondary }]}>
+                Remember your password? <Text style={{ color: colors.accent, fontWeight: '700' }}>Sign In</Text>
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={styles.toggleRow}
+              onPress={() => {
+                setMode(mode === 'signin' ? 'signup' : 'signin');
+                setErrorMessage(null);
+                setInfoMessage(null);
+              }}
+            >
+              <Text style={[styles.toggleText, { color: colors.textSecondary }]}>
+                {mode === 'signup' ? 'Already have an account? ' : "Don't have an account yet? "}
+                <Text style={{ color: colors.accent, fontWeight: '700' }}>
+                  {mode === 'signup' ? 'Sign In' : 'Create one'}
+                </Text>
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Guest Option (Critical for App Store Approval) */}
@@ -195,13 +277,33 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600'
   },
+  infoBox: {
+    backgroundColor: '#E8F8F5',
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 14
+  },
+  infoText: {
+    color: '#0E6655',
+    fontSize: 13,
+    fontWeight: '600'
+  },
   fieldGroup: {
     marginBottom: 16
   },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6
+  },
   label: {
     fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 6
+    fontWeight: '600'
+  },
+  forgotText: {
+    fontSize: 12,
+    fontWeight: '600'
   },
   input: {
     height: 48,
@@ -222,33 +324,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700'
   },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 18
-  },
-  divider: {
-    flex: 1,
-    height: 1
-  },
-  dividerText: {
-    paddingHorizontal: 12,
-    fontSize: 12
-  },
-  socialBtn: {
-    height: 46,
-    borderRadius: 10,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 10
-  },
-  socialBtnText: {
-    fontSize: 14,
-    fontWeight: '600'
-  },
   toggleRow: {
-    marginTop: 12,
+    marginTop: 16,
     alignItems: 'center'
   },
   toggleText: {

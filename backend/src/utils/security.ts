@@ -1,9 +1,44 @@
 import crypto from 'crypto';
 import { promisify } from 'util';
 
-const scryptAsync = promisify(crypto.scrypt);
+function scryptAsync(
+  password: string | Buffer,
+  salt: string | Buffer,
+  keylen: number,
+  options?: crypto.ScryptOptions
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    if (options) {
+      crypto.scrypt(password, salt, keylen, options, (err, derivedKey) => {
+        if (err) reject(err);
+        else resolve(derivedKey as Buffer);
+      });
+    } else {
+      crypto.scrypt(password, salt, keylen, (err, derivedKey) => {
+        if (err) reject(err);
+        else resolve(derivedKey as Buffer);
+      });
+    }
+  });
+}
 const randomBytesAsync = promisify(crypto.randomBytes);
 const SCRYPT_KEYLEN = 64;
+
+// OWASP Recommended scrypt parameters (N=65536 / 2^16, r=8, p=1, maxmem: 128MB)
+const SCRYPT_OPTIONS: crypto.ScryptOptions = {
+  N: 65536,
+  r: 8,
+  p: 1,
+  maxmem: 128 * 1024 * 1024
+};
+
+/**
+ * Computes a SHA-256 hash of a sensitive single-use token (e.g. email verification, password reset)
+ * so plaintext tokens are NEVER stored in the database.
+ */
+export function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
 
 /**
  * Asynchronously hashes a plaintext password using scrypt and a cryptographically secure random salt.
@@ -13,7 +48,7 @@ const SCRYPT_KEYLEN = 64;
 export async function hashPassword(password: string): Promise<string> {
   const saltBytes = await randomBytesAsync(16);
   const salt = saltBytes.toString('hex');
-  const derivedKey = (await scryptAsync(password, salt, SCRYPT_KEYLEN)) as Buffer;
+  const derivedKey = (await scryptAsync(password, salt, SCRYPT_KEYLEN, SCRYPT_OPTIONS)) as Buffer;
   return `${salt}:${derivedKey.toString('hex')}`;
 }
 
@@ -27,14 +62,27 @@ export async function verifyPassword(password: string, storedHashRecord: string)
     if (parts.length !== 2) return false;
     const [salt, expectedHash] = parts;
 
-    const actualHashBuf = (await scryptAsync(password, salt, SCRYPT_KEYLEN)) as Buffer;
+    let actualHashBuf: Buffer;
+    try {
+      actualHashBuf = (await scryptAsync(password, salt, SCRYPT_KEYLEN, SCRYPT_OPTIONS)) as Buffer;
+    } catch {
+      actualHashBuf = (await scryptAsync(password, salt, SCRYPT_KEYLEN)) as Buffer;
+    }
     const expectedHashBuf = Buffer.from(expectedHash, 'hex');
 
     if (actualHashBuf.length !== expectedHashBuf.length) {
       return false;
     }
 
-    return crypto.timingSafeEqual(actualHashBuf, expectedHashBuf);
+    if (crypto.timingSafeEqual(actualHashBuf, expectedHashBuf)) {
+      return true;
+    }
+    // Fallback: verify against legacy default scrypt parameters
+    const legacyBuf = (await scryptAsync(password, salt, SCRYPT_KEYLEN)) as Buffer;
+    if (legacyBuf.length === expectedHashBuf.length) {
+      return crypto.timingSafeEqual(legacyBuf, expectedHashBuf);
+    }
+    return false;
   } catch {
     return false;
   }

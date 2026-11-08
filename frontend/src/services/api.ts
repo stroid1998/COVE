@@ -124,6 +124,42 @@ export const CapacityApi = {
     }
   },
 
+  async forgotPassword(email: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      return {
+        success: res.ok,
+        message: data.message || (res.ok ? 'Password reset instructions have been sent.' : 'Failed to request reset.')
+      };
+    } catch (e: any) {
+      console.warn('[CoveApi] Forgot password error:', e);
+      return { success: false, message: e?.message || 'Network error requesting password reset.' };
+    }
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, newPassword })
+      });
+      const data = await res.json();
+      return {
+        success: res.ok,
+        message: data.message || (res.ok ? 'Password has been reset successfully.' : (data.error || 'Failed to reset password.'))
+      };
+    } catch (e: any) {
+      console.warn('[CoveApi] Reset password error:', e);
+      return { success: false, message: e?.message || 'Network error resetting password.' };
+    }
+  },
+
   async getUser(): Promise<User | null> {
     return request<User>('/user');
   },

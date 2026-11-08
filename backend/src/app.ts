@@ -8,6 +8,7 @@ import userRouter from './routes/user.js';
 import aiRouter from './routes/ai.js';
 import founderRouter from './routes/founder.js';
 import { authenticate, requireAccount } from './middleware/auth.js';
+import { createRateLimiter } from './middleware/rateLimit.js';
 import prisma from './db/prisma.js';
 import path from 'path';
 
@@ -20,7 +21,23 @@ app.set('trust proxy', env.TRUST_PROXY_HOPS);
 app.disable('x-powered-by');
 
 // Global security headers via Helmet (vault provides its own granular nonce-based CSP)
-app.use(helmet({ contentSecurityPolicy: false }));
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", "data:"],
+      connectSrc: ["'self'"],
+      fontSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"]
+    }
+  },
+  crossOriginEmbedderPolicy: false
+}));
 
 // Enforce fail-closed CORS (reject all origins unless explicitly configured via CORS_ORIGINS)
 app.use(cors({
@@ -104,6 +121,14 @@ app.use(express.static(publicDir));
 app.get('/privacy', (_req: Request, res: Response) => res.sendFile(path.join(publicDir, 'privacy.html')));
 app.get('/terms', (_req: Request, res: Response) => res.sendFile(path.join(publicDir, 'terms.html')));
 app.get('/delete-account', (_req: Request, res: Response) => res.sendFile(path.join(publicDir, 'delete-account.html')));
+
+// Global rate limiter across all /api endpoints (120 req/min per IP)
+const globalApiLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 120,
+  message: 'Too many API requests. Please slow down.'
+});
+app.use('/api', globalApiLimiter);
 
 // Mount modular routes
 app.use('/api/auth', authRouter);
