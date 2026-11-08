@@ -197,7 +197,7 @@ export interface CapacityState {
   loginUser: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   registerUser: (email: string, password: string, name?: string) => Promise<{ success: boolean; error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ success: boolean; message: string }>;
-  resetPasswordWithToken: (token: string, newPassword: string) => Promise<{ success: boolean; message: string }>;
+  resetPasswordWithToken: (email: string, code: string, newPassword: string) => Promise<{ success: boolean; message: string }>;
   lastReferralShareTime: string | null;
   claimReferralShare: () => { success: boolean; message: string; cooldownRemainingHours?: number };
   logoutUser: () => Promise<void>;
@@ -564,9 +564,9 @@ export const useCapacityStore = create<CapacityState>()(
         }
       },
 
-      resetPasswordWithToken: async (token: string, newPassword: string): Promise<{ success: boolean; message: string }> => {
+      resetPasswordWithToken: async (email: string, code: string, newPassword: string): Promise<{ success: boolean; message: string }> => {
         try {
-          return await CapacityApi.resetPassword(token, newPassword);
+          return await CapacityApi.resetPassword(email, code, newPassword);
         } catch (err: any) {
           return { success: false, message: err?.message || 'Failed to reset password' };
         }

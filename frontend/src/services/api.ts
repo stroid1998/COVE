@@ -142,12 +142,12 @@ export const CapacityApi = {
     }
   },
 
-  async resetPassword(token: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+  async resetPassword(email: string, code: string, newPassword: string): Promise<{ success: boolean; message: string }> {
     try {
       const res = await fetch(`${API_BASE}/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, newPassword })
+        body: JSON.stringify({ email, code, newPassword })
       });
       const data = await res.json();
       return {

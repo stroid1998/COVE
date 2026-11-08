@@ -7,6 +7,7 @@ import { env } from '../config.js';
 import { hashPassword, verifyPassword, hashToken } from '../utils/security.js';
 import { authenticate, AuthenticatedRequest, invalidateSessionCache } from '../middleware/auth.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
+import { sendPasswordResetOtpEmail } from '../services/email.js';
 
 const router = Router();
 
@@ -260,8 +261,8 @@ const forgotPasswordSchema = z.object({
 
 /**
  * POST /api/auth/forgot-password
- * Constant-time response against user enumeration. Generates expiring reset token.
- * Stores strictly SHA-256 hashed token in the database.
+ * Constant-time response against user enumeration. Generates expiring 6-digit OTP code.
+ * Stores strictly SHA-256 hashed token in the database and dispatches via Resend/Email.
  */
 router.post('/forgot-password', authRateLimiter, async (req, res) => {
   try {
@@ -273,9 +274,11 @@ router.post('/forgot-password', authRateLimiter, async (req, res) => {
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (user) {
-      const rawResetToken = crypto.randomBytes(32).toString('hex');
-      const resetTokenHash = hashToken(rawResetToken);
-      const resetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+      // Generate a secure 6-digit OTP code (100000 - 999999)
+      const otpCode = crypto.randomInt(100000, 1000000).toString();
+      const resetTokenHash = hashToken(otpCode);
+      const resetExpires = new Date(Date.now() + 15 * 60 * 1000); // 15-minute OTP expiry
+
       await prisma.user.update({
         where: { id: user.id },
         data: {
@@ -283,7 +286,10 @@ router.post('/forgot-password', authRateLimiter, async (req, res) => {
           passwordResetExpires: resetExpires
         }
       });
-      // In production dispatch: sendEmail({ to: user.email, token: rawResetToken })
+
+      // Dispatch via Resend (or dev console simulation)
+      await sendPasswordResetOtpEmail(user.email, otpCode);
+
       await prisma.auditLog.create({
         data: {
           actorId: user.id,
@@ -297,7 +303,7 @@ router.post('/forgot-password', authRateLimiter, async (req, res) => {
     // Always return constant message to prevent account enumeration
     res.json({
       success: true,
-      message: 'If an account exists with this email, a password reset link has been dispatched.'
+      message: 'If an account exists with this email, a 6-digit verification code has been dispatched.'
     });
   } catch (error) {
     console.error('[POST /api/auth/forgot-password] error:', error);
@@ -306,13 +312,14 @@ router.post('/forgot-password', authRateLimiter, async (req, res) => {
 });
 
 const resetPasswordSchema = z.object({
-  token: z.string().min(32, 'Invalid reset token').max(128),
+  email: z.string().email().transform(v => v.toLowerCase().trim()),
+  code: z.string().min(6, 'Verification code must be 6 digits').max(6, 'Verification code must be 6 digits'),
   newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128)
 });
 
 /**
  * POST /api/auth/reset-password
- * Verifies single-use reset token and atomically updates password while invalidating prior sessions.
+ * Verifies single-use 6-digit OTP and atomically updates password while invalidating prior sessions.
  */
 router.post('/reset-password', authRateLimiter, async (req, res) => {
   try {
@@ -320,18 +327,19 @@ router.post('/reset-password', authRateLimiter, async (req, res) => {
     if (!parsed.success) {
       return res.status(400).json({ success: false, error: parsed.error.format() });
     }
-    const { token, newPassword } = parsed.data;
-    const incomingHash = hashToken(token);
+    const { email, code, newPassword } = parsed.data;
+    const incomingHash = hashToken(code);
 
     const user = await prisma.user.findFirst({
       where: {
+        email,
         passwordResetToken: incomingHash,
         passwordResetExpires: { gt: new Date() }
       }
     });
 
     if (!user) {
-      return res.status(400).json({ success: false, error: 'Invalid or expired password reset token' });
+      return res.status(400).json({ success: false, error: 'Invalid or expired 6-digit verification code' });
     }
 
     const passwordHash = await hashPassword(newPassword);

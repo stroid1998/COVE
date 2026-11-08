@@ -16,7 +16,9 @@ const schema = z.object({
   FOUNDER_JWT_SECRET: z.string().min(32, 'FOUNDER_JWT_SECRET must be at least 32 characters').optional(),
   GEMINI_API_KEY: z.string().optional(),
   ENABLE_CLOUD_AI: z.enum(['true', 'false']).default('false'),
-  REQUIRE_EMAIL_VERIFICATION: z.enum(['true', 'false']).default('false')
+  REQUIRE_EMAIL_VERIFICATION: z.enum(['true', 'false']).default('false'),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional()
 }).superRefine((e, ctx) => {
   if (e.ENABLE_FOUNDER_VAULT === 'true') {
     if (!e.FOUNDER_SECRET_KEY) {

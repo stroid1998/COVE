@@ -13,12 +13,21 @@ import { useCapacityStore } from '../store/useCapacityStore';
 import { THEME_PALETTES } from '../constants/theme';
 
 export const AuthScreen: React.FC = () => {
-  const { themeMode, loginUser, registerUser, requestPasswordReset, setActiveScreen } = useCapacityStore();
+  const {
+    themeMode,
+    loginUser,
+    registerUser,
+    requestPasswordReset,
+    resetPasswordWithToken,
+    setActiveScreen
+  } = useCapacityStore();
   const colors = THEME_PALETTES[themeMode];
 
-  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot' | 'verify_otp'>('signin');
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
+  const [newPassword, setNewPassword] = useState<string>('');
+  const [otpCode, setOtpCode] = useState<string>('');
   const [name, setName] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -40,9 +49,37 @@ export const AuthScreen: React.FC = () => {
         const res = await requestPasswordReset(trimmedEmail);
         setIsSubmitting(false);
         if (res.success) {
-          setInfoMessage(res.message || 'If an account exists, password reset instructions have been sent.');
+          setInfoMessage('A 6-digit verification code has been dispatched to your email.');
+          setMode('verify_otp');
         } else {
-          setErrorMessage(res.message || 'Failed to request password reset.');
+          setErrorMessage(res.message || 'Failed to request password reset code.');
+        }
+        return;
+      }
+
+      if (mode === 'verify_otp') {
+        const trimmedCode = otpCode.trim();
+        if (trimmedCode.length !== 6) {
+          setIsSubmitting(false);
+          setErrorMessage('Please enter the 6-digit code received in your inbox.');
+          return;
+        }
+        if (newPassword.length < 8) {
+          setIsSubmitting(false);
+          setErrorMessage('Your new password must be at least 8 characters.');
+          return;
+        }
+
+        const res = await resetPasswordWithToken(trimmedEmail, trimmedCode, newPassword);
+        setIsSubmitting(false);
+        if (res.success) {
+          setInfoMessage('Password reset successfully! Please sign in with your new password.');
+          setMode('signin');
+          setPassword('');
+          setNewPassword('');
+          setOtpCode('');
+        } else {
+          setErrorMessage(res.message || 'Invalid or expired verification code.');
         }
         return;
       }
@@ -82,6 +119,7 @@ export const AuthScreen: React.FC = () => {
 
   const getSubtitle = () => {
     if (mode === 'forgot') return 'Reset your password securely';
+    if (mode === 'verify_otp') return 'Enter the 6-digit code sent to your inbox';
     if (mode === 'signup') return 'Create your calm account';
     return 'Welcome back to your safe space';
   };
@@ -129,18 +167,59 @@ export const AuthScreen: React.FC = () => {
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.textPrimary }]}>Email Address</Text>
             <TextInput
-              style={[styles.input, { backgroundColor: colors.background, color: colors.textPrimary, borderColor: colors.border }]}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: mode === 'verify_otp' ? colors.surface : colors.background,
+                  color: colors.textPrimary,
+                  borderColor: colors.border
+                }
+              ]}
               placeholder="you@example.com"
               placeholderTextColor={colors.textMuted}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              editable={mode !== 'verify_otp'}
               value={email}
               onChangeText={setEmail}
             />
           </View>
 
-          {mode !== 'forgot' && (
+          {mode === 'verify_otp' && (
+            <>
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.label, { color: colors.textPrimary }]}>6-Digit Verification Code</Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.otpInput,
+                    { backgroundColor: colors.background, color: colors.textPrimary, borderColor: colors.border }
+                  ]}
+                  placeholder="123456"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  value={otpCode}
+                  onChangeText={setOtpCode}
+                />
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.label, { color: colors.textPrimary }]}>New Password</Text>
+                <TextInput
+                  style={[styles.input, { backgroundColor: colors.background, color: colors.textPrimary, borderColor: colors.border }]}
+                  placeholder="At least 8 characters"
+                  placeholderTextColor={colors.textMuted}
+                  secureTextEntry
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                />
+              </View>
+            </>
+          )}
+
+          {(mode === 'signin' || mode === 'signup') && (
             <View style={styles.fieldGroup}>
               <View style={styles.labelRow}>
                 <Text style={[styles.label, { color: colors.textPrimary }]}>Password</Text>
@@ -179,13 +258,19 @@ export const AuthScreen: React.FC = () => {
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={styles.submitBtnText}>
-                {mode === 'forgot' ? 'Send Reset Link' : (mode === 'signup' ? 'Create Account' : 'Sign In')}
+                {mode === 'forgot'
+                  ? 'Send Verification Code'
+                  : mode === 'verify_otp'
+                  ? 'Reset Password'
+                  : mode === 'signup'
+                  ? 'Create Account'
+                  : 'Sign In'}
               </Text>
             )}
           </TouchableOpacity>
 
-          {/* Toggle Login / Signup / Back */}
-          {mode === 'forgot' ? (
+          {/* Toggle navigation rows */}
+          {mode === 'forgot' || mode === 'verify_otp' ? (
             <TouchableOpacity
               style={styles.toggleRow}
               onPress={() => {
@@ -311,6 +396,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 14,
     fontSize: 15
+  },
+  otpInput: {
+    fontSize: 22,
+    letterSpacing: 6,
+    textAlign: 'center',
+    fontWeight: '700'
   },
   submitBtn: {
     height: 48,
