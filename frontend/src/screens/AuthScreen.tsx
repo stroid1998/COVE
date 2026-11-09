@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,13 +7,15 @@ import {
   StyleSheet,
   ScrollView,
   SafeAreaView,
-  ActivityIndicator
+  ActivityIndicator,
+  Linking
 } from 'react-native';
 import { useCapacityStore } from '../store/useCapacityStore';
 import { THEME_PALETTES } from '../constants/theme';
 
 export const AuthScreen: React.FC = () => {
   const {
+    user,
     themeMode,
     loginUser,
     registerUser,
@@ -24,14 +26,23 @@ export const AuthScreen: React.FC = () => {
   const colors = THEME_PALETTES[themeMode];
 
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot' | 'verify_otp'>('signin');
-  const [email, setEmail] = useState<string>('');
+  const [email, setEmail] = useState<string>(user?.email || '');
   const [password, setPassword] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [otpCode, setOtpCode] = useState<string>('');
-  const [name, setName] = useState<string>('');
+  const [name, setName] = useState<string>(user?.name || '');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!email && user?.email) {
+      setEmail(user.email);
+    }
+    if (!name && user?.name) {
+      setName(user.name);
+    }
+  }, [user]);
 
   const handleSubmit = async () => {
     const trimmedEmail = email.trim();
@@ -93,7 +104,7 @@ export const AuthScreen: React.FC = () => {
         const res = await registerUser(trimmedEmail, password, name.trim() || undefined);
         setIsSubmitting(false);
         if (res && !res.success) {
-          setErrorMessage(res.error || 'Authentication failed. Please verify your credentials.');
+          setErrorMessage(res.error || 'Authentication failed. Please check your credentials or network connection.');
         }
       } else {
         if (!password) {
@@ -104,17 +115,21 @@ export const AuthScreen: React.FC = () => {
         const res = await loginUser(trimmedEmail, password);
         setIsSubmitting(false);
         if (res && !res.success) {
-          setErrorMessage(res.error || 'Authentication failed. Please verify your credentials.');
+          setErrorMessage(res.error || 'Incorrect email or password. Please verify your credentials and try again.');
         }
       }
     } catch (e: any) {
       setIsSubmitting(false);
-      setErrorMessage(e?.message || 'Unexpected authentication error.');
+      setErrorMessage(e?.message || 'Unable to connect to the authentication server. Please check your connection and try again.');
     }
   };
 
   const handleContinueAsGuest = () => {
     setActiveScreen('home');
+  };
+
+  const openLegalUrl = (url: string) => {
+    Linking.openURL(url).catch(() => {});
   };
 
   const getSubtitle = () => {
@@ -161,6 +176,9 @@ export const AuthScreen: React.FC = () => {
                 onChangeText={setName}
                 autoCorrect={false}
               />
+              <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+                Used to personalize your daily energy greeting.
+              </Text>
             </View>
           )}
 
@@ -184,6 +202,11 @@ export const AuthScreen: React.FC = () => {
               value={email}
               onChangeText={setEmail}
             />
+            <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+              {mode === 'forgot'
+                ? 'We will send a 6-digit recovery code to this email.'
+                : 'Your email is encrypted and never shared or sold.'}
+            </Text>
           </View>
 
           {mode === 'verify_otp' && (
@@ -203,6 +226,9 @@ export const AuthScreen: React.FC = () => {
                   value={otpCode}
                   onChangeText={setOtpCode}
                 />
+                <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+                  Check your spam folder if the code doesn't arrive within 2 minutes.
+                </Text>
               </View>
 
               <View style={styles.fieldGroup}>
@@ -215,6 +241,9 @@ export const AuthScreen: React.FC = () => {
                   value={newPassword}
                   onChangeText={setNewPassword}
                 />
+                <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+                  Must contain a minimum of 8 characters for security.
+                </Text>
               </View>
             </>
           )}
@@ -245,6 +274,11 @@ export const AuthScreen: React.FC = () => {
                 value={password}
                 onChangeText={setPassword}
               />
+              <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+                {mode === 'signup'
+                  ? 'Must be at least 8 characters long.'
+                  : 'Enter your password to decrypt your cloud backup.'}
+              </Text>
             </View>
           )}
 
@@ -253,9 +287,21 @@ export const AuthScreen: React.FC = () => {
             onPress={handleSubmit}
             disabled={isSubmitting}
             activeOpacity={0.8}
+            accessibilityRole="button"
           >
             {isSubmitting ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <View style={styles.loadingBtnRow}>
+                <ActivityIndicator color="#FFFFFF" size="small" />
+                <Text style={styles.loadingBtnText}>
+                  {mode === 'forgot'
+                    ? 'Sending Code...'
+                    : mode === 'verify_otp'
+                    ? 'Updating Password...'
+                    : mode === 'signup'
+                    ? 'Creating Account...'
+                    : 'Signing In...'}
+                </Text>
+              </View>
             ) : (
               <Text style={styles.submitBtnText}>
                 {mode === 'forgot'
@@ -268,6 +314,27 @@ export const AuthScreen: React.FC = () => {
               </Text>
             )}
           </TouchableOpacity>
+
+          {/* Legal Copy & Disclaimers */}
+          <View style={styles.legalDisclaimerBox}>
+            <Text style={[styles.legalDisclaimerText, { color: colors.textSecondary }]}>
+              By continuing, you agree to Cove's{' '}
+              <Text
+                style={[styles.legalLink, { color: colors.accent }]}
+                onPress={() => openLegalUrl('https://cove.app/terms')}
+              >
+                Terms of Service
+              </Text>
+              {' '}and{' '}
+              <Text
+                style={[styles.legalLink, { color: colors.accent }]}
+                onPress={() => openLegalUrl('https://cove.app/privacy')}
+              >
+                Privacy Policy
+              </Text>
+              .
+            </Text>
+          </View>
 
           {/* Toggle navigation rows */}
           {mode === 'forgot' || mode === 'verify_otp' ? (
@@ -397,6 +464,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 15
   },
+  helperText: {
+    fontSize: 12,
+    marginTop: 4,
+    lineHeight: 16
+  },
   otpInput: {
     fontSize: 22,
     letterSpacing: 6,
@@ -410,10 +482,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 6
   },
+  loadingBtnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8
+  },
+  loadingBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600'
+  },
   submitBtnText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700'
+  },
+  legalDisclaimerBox: {
+    marginTop: 14,
+    alignItems: 'center',
+    paddingHorizontal: 4
+  },
+  legalDisclaimerText: {
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: 'center'
+  },
+  legalLink: {
+    fontWeight: '700',
+    textDecorationLine: 'underline'
   },
   toggleRow: {
     marginTop: 16,

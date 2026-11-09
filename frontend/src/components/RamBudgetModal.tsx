@@ -150,9 +150,12 @@ export const RamBudgetModal: React.FC = () => {
                 onPress={handleApplyCustom}
                 activeOpacity={0.8}
               >
-                <Text style={styles.applyBtnText}>Set</Text>
+                <Text style={styles.applyBtnText}>Apply Budget</Text>
               </TouchableOpacity>
             </View>
+            <Text style={[styles.stepperHelperText, { color: colors.textSecondary }]}>
+              Set your target daily capacity units. Tasks will calculate against this limit.
+            </Text>
           </View>
 
           {/* Quick Settings hint */}
@@ -293,6 +296,12 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 14
+  },
+  stepperHelperText: {
+    fontSize: 11,
+    marginTop: 8,
+    lineHeight: 15,
+    textAlign: 'center'
   },
   settingsHintRow: {
     paddingVertical: 6,

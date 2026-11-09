@@ -13,11 +13,11 @@ import { THEME_PALETTES, CAPACITY_METAPHORS } from '../constants/theme';
 import { ThemeMode, CapacityMetaphor } from '../types';
 
 export const OnboardingScreen: React.FC = () => {
-  const { themeMode, setThemeMode, completeOnboarding, setActiveScreen } = useCapacityStore();
+  const { user, themeMode, setThemeMode, completeOnboarding, setActiveScreen } = useCapacityStore();
   const colors = THEME_PALETTES[themeMode];
 
   const [step, setStep] = useState<number>(1);
-  const [name, setName] = useState<string>('');
+  const [name, setName] = useState<string>(user?.name || '');
   const [selectedTheme, setSelectedTheme] = useState<ThemeMode>(themeMode);
   const [selectedMetaphor, setSelectedMetaphor] = useState<CapacityMetaphor>('SPOONS');
   const [isAdultConfirmed, setIsAdultConfirmed] = useState<boolean>(false);
@@ -88,6 +88,9 @@ export const OnboardingScreen: React.FC = () => {
                 onChangeText={setName}
                 autoFocus
               />
+              <Text style={[styles.inputHelperText, { color: colors.textSecondary }]}>
+                We will use this to address you gently in your morning energy check-ins.
+              </Text>
             </View>
 
             {/* Quick link to login if already an existing user */}
@@ -365,6 +368,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 16,
     fontSize: 16
+  },
+  inputHelperText: {
+    fontSize: 12,
+    marginTop: 6,
+    lineHeight: 16
   },
   loginShortcutRow: {
     flexDirection: 'row',

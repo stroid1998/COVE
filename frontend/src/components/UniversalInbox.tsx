@@ -102,8 +102,12 @@ export const UniversalInbox: React.FC = () => {
       {/* Unscheduled Inbox Task Cards */}
       {inboxTasks.length === 0 ? (
         <View style={[styles.emptyBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <Text style={styles.emptyIcon}>📦</Text>
+          <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+            Universal Inbox is Clear
+          </Text>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            Universal Inbox is clear. Unscheduled tasks rest here until you have Mental RAM.
+            Unscheduled tasks rest here without guilt until you have Mental RAM.
           </Text>
           <View style={styles.routinePacksEmptyWrap}>
             <Text style={[styles.routinePacksEmptyTitle, { color: colors.textPrimary }]}>
@@ -130,6 +134,24 @@ export const UniversalInbox: React.FC = () => {
               </TouchableOpacity>
             </View>
           </View>
+        </View>
+      ) : filteredTasks.length === 0 ? (
+        <View style={[styles.emptyBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <Text style={styles.emptyIcon}>🔍</Text>
+          <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+            No Matches Found
+          </Text>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            No parked tasks match "{searchQuery}".
+          </Text>
+          <TouchableOpacity
+            style={[styles.clearSearchBtn, { backgroundColor: colors.accent }]}
+            onPress={() => setSearchQuery('')}
+            accessibilityRole="button"
+            accessibilityLabel="Clear Search"
+          >
+            <Text style={styles.clearSearchBtnText}>Clear Search Filter</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <View style={styles.inboxList}>
@@ -234,14 +256,37 @@ const styles = StyleSheet.create({
     marginTop: 2
   },
   emptyBox: {
-    padding: 18,
-    borderRadius: 12,
+    padding: 20,
+    borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center'
   },
+  emptyIcon: {
+    fontSize: 28,
+    marginBottom: 6
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 4,
+    textAlign: 'center'
+  },
   emptyText: {
     fontSize: 13,
-    textAlign: 'center'
+    textAlign: 'center',
+    lineHeight: 18,
+    maxWidth: 320
+  },
+  clearSearchBtn: {
+    marginTop: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8
+  },
+  clearSearchBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700'
   },
   inboxList: {
     gap: 8

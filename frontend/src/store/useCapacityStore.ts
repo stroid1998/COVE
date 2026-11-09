@@ -536,7 +536,7 @@ export const useCapacityStore = create<CapacityState>()(
         try {
           const res = await CapacityApi.login(email, password);
           if (!res || !res.user) {
-            return { success: false, error: 'Invalid email or password.' };
+            return { success: false, error: 'Incorrect email or password. Please verify your credentials and try again.' };
           }
           const state = get();
           const shouldCaptureGuestBackup = !state.isAuthenticated;
@@ -552,7 +552,7 @@ export const useCapacityStore = create<CapacityState>()(
           await get().initializeApp();
           return { success: true };
         } catch (err: any) {
-          return { success: false, error: err?.message || 'Login failed' };
+          return { success: false, error: err?.message || 'Login failed. Please check your network connection and try again.' };
         }
       },
 
@@ -560,7 +560,7 @@ export const useCapacityStore = create<CapacityState>()(
         try {
           return await CapacityApi.forgotPassword(email);
         } catch (err: any) {
-          return { success: false, message: err?.message || 'Failed to request password reset' };
+          return { success: false, message: err?.message || 'Failed to request password reset. Please check your network connection and try again.' };
         }
       },
 
@@ -568,7 +568,7 @@ export const useCapacityStore = create<CapacityState>()(
         try {
           return await CapacityApi.resetPassword(email, code, newPassword);
         } catch (err: any) {
-          return { success: false, message: err?.message || 'Failed to reset password' };
+          return { success: false, message: err?.message || 'Failed to reset password. Please check your verification code and try again.' };
         }
       },
 
@@ -576,7 +576,7 @@ export const useCapacityStore = create<CapacityState>()(
         try {
           const res = await CapacityApi.register(email, password, name);
           if (!res || !res.user) {
-            return { success: false, error: 'Registration failed. Email may already be in use.' };
+            return { success: false, error: 'Registration failed. This email is already associated with an account, or invalid details were provided.' };
           }
           const state = get();
           const shouldCaptureGuestBackup = !state.isAuthenticated;
@@ -592,7 +592,7 @@ export const useCapacityStore = create<CapacityState>()(
           await get().initializeApp();
           return { success: true };
         } catch (err: any) {
-          return { success: false, error: err?.message || 'Registration failed' };
+          return { success: false, error: err?.message || 'Registration failed. Please check your network connection and try again.' };
         }
       },
 

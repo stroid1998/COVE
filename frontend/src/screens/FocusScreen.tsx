@@ -398,9 +398,12 @@ export const FocusScreen: React.FC = () => {
               onPress={handleApplyCustomMinutes}
               accessibilityLabel="Apply custom timer"
             >
-              <Text style={styles.customSetBtnText}>Set</Text>
+              <Text style={styles.customSetBtnText}>Set Duration</Text>
             </TouchableOpacity>
           </View>
+          <Text style={[styles.customTimerHelperText, { color: colors.textMuted }]}>
+            Set your desired focus block in minutes (between 1 and 180).
+          </Text>
         )}
 
         <View style={styles.timerControlsRow}>
@@ -837,6 +840,11 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 12
+  },
+  customTimerHelperText: {
+    fontSize: 11,
+    marginTop: 6,
+    textAlign: 'center'
   },
   timerCard: {
     padding: 18,

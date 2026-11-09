@@ -175,7 +175,7 @@ export const SettingsScreen: React.FC = () => {
         Alert.alert('Backup Ready', `${tasks.length} tasks and settings exported.`);
       }
     } catch {
-      setStatusBanner('Unable to export backup.');
+      setStatusBanner('Unable to export backup. Please verify device storage permissions and try again.');
     }
   };
 
@@ -206,7 +206,7 @@ export const SettingsScreen: React.FC = () => {
       Alert.alert(
         'Restore Backup',
         'To restore a JSON backup on mobile, open your Cove backup file with Cove or use cloud sync.',
-        [{ text: 'OK' }]
+        [{ text: 'Dismiss' }]
       );
     }
   };
@@ -246,7 +246,7 @@ export const SettingsScreen: React.FC = () => {
         setStatusBanner('📋 Markdown export ready.');
       }
     } catch {
-      setStatusBanner('Unable to export markdown.');
+      setStatusBanner('Unable to export markdown. Clipboard access was denied or unavailable.');
     }
   };
 

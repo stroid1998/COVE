@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking } from 'react-native';
 import { useCapacityStore } from '../store/useCapacityStore';
 import { THEME_PALETTES } from '../constants/theme';
 
@@ -99,6 +99,27 @@ export const PremiumReverseTrialModal: React.FC = () => {
               </TouchableOpacity>
             </View>
 
+            {/* Legal terms & privacy notice for checkout */}
+            <View style={styles.legalBox}>
+              <Text style={[styles.legalText, { color: colors.textSecondary }]}>
+                Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current billing cycle. By continuing, you agree to our{' '}
+                <Text
+                  style={[styles.legalLink, { color: colors.accent }]}
+                  onPress={() => Linking.openURL('https://cove.app/terms').catch(() => {})}
+                >
+                  Terms of Service
+                </Text>
+                {' '}and{' '}
+                <Text
+                  style={[styles.legalLink, { color: colors.accent }]}
+                  onPress={() => Linking.openURL('https://cove.app/privacy').catch(() => {})}
+                >
+                  Privacy Policy
+                </Text>
+                .
+              </Text>
+            </View>
+
             <TouchableOpacity
               style={[styles.closeBtn, { backgroundColor: colors.surfaceElevated }]}
               onPress={() => setShowPremiumModal(false)}
@@ -178,5 +199,20 @@ const styles = StyleSheet.create({
   closeBtnText: {
     fontSize: 14,
     fontWeight: '600'
+  },
+  legalBox: {
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    marginTop: 4,
+    marginBottom: 4
+  },
+  legalText: {
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center'
+  },
+  legalLink: {
+    fontWeight: '700',
+    textDecorationLine: 'underline'
   }
 });

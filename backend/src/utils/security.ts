@@ -171,3 +171,64 @@ export function detectAdversarialPrompt(prompt: string): { isAdversarial: boolea
   }
   return { isAdversarial: false };
 }
+/**
+ * RFC 6238 Time-Based One-Time Password (TOTP) Implementation.
+ * Zero external dependencies, pure Node.js crypto module.
+ */
+function base32Decode(base32: string): Buffer {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = base32.toUpperCase().replace(/=+$/, '').replace(/\s+/g, '');
+  let bits = 0, value = 0;
+  const bytes: number[] = [];
+  for (let i = 0; i < clean.length; i++) {
+    const idx = alphabet.indexOf(clean[i]);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+export function generateCurrentTOTP(secretBase32: string, timeStep = 30): string {
+  const key = base32Decode(secretBase32);
+  const counter = Math.floor(Date.now() / 1000 / timeStep);
+  const buf = Buffer.alloc(8);
+  buf.writeBigInt64BE(BigInt(counter));
+  const hmac = crypto.createHmac('sha1', key).update(buf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const code = (((hmac[offset] & 0x7f) << 24) |
+                ((hmac[offset + 1] & 0xff) << 16) |
+                ((hmac[offset + 2] & 0xff) << 8) |
+                (hmac[offset + 3] & 0xff)) % 1000000;
+  return code.toString().padStart(6, '0');
+}
+
+export function verifyTOTP(token: string, secretBase32: string, window = 1): boolean {
+  if (!token || typeof token !== 'string') return false;
+  const cleanToken = token.trim();
+  if (cleanToken.length !== 6 || !/^\d{6}$/.test(cleanToken)) return false;
+
+  const currentStep = Math.floor(Date.now() / 1000 / 30);
+  const key = base32Decode(secretBase32);
+
+  for (let error = -window; error <= window; error++) {
+    const step = currentStep + error;
+    const buf = Buffer.alloc(8);
+    buf.writeBigInt64BE(BigInt(step));
+    const hmac = crypto.createHmac('sha1', key).update(buf).digest();
+    const offset = hmac[hmac.length - 1] & 0x0f;
+    const code = (((hmac[offset] & 0x7f) << 24) |
+                  ((hmac[offset + 1] & 0xff) << 16) |
+                  ((hmac[offset + 2] & 0xff) << 8) |
+                  (hmac[offset + 3] & 0xff)) % 1000000;
+    const codeStr = code.toString().padStart(6, '0');
+    if (crypto.timingSafeEqual(Buffer.from(codeStr), Buffer.from(cleanToken))) {
+      return true;
+    }
+  }
+  return false;
+}

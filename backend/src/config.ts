@@ -14,6 +14,7 @@ const schema = z.object({
   ENABLE_FOUNDER_VAULT: z.enum(['true', 'false']).default('false'),
   FOUNDER_SECRET_KEY: z.string().min(16, 'FOUNDER_SECRET_KEY must be at least 16 characters').optional(),
   FOUNDER_JWT_SECRET: z.string().min(32, 'FOUNDER_JWT_SECRET must be at least 32 characters').optional(),
+  FOUNDER_TOTP_SECRET: z.string().min(16, 'FOUNDER_TOTP_SECRET must be at least 16 characters').optional(),
   GEMINI_API_KEY: z.string().optional(),
   ENABLE_CLOUD_AI: z.enum(['true', 'false']).default('false'),
   REQUIRE_EMAIL_VERIFICATION: z.enum(['true', 'false']).default('false'),
