@@ -182,6 +182,9 @@ export interface CapacityState {
   isOnboarded: boolean;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
+  notificationsEnabled: boolean;
+  toggleNotificationsEnabled: () => Promise<void>;
+  sendTestNotification: () => Promise<void>;
 
   // Actions
   initializeApp: () => Promise<void>;
@@ -265,6 +268,7 @@ export const useCapacityStore = create<CapacityState>()(
       isOnboarded: false,
       soundEnabled: true,
       hapticsEnabled: true,
+      notificationsEnabled: false,
       lastReferralShareTime: null,
 
       initializeApp: async () => {
@@ -466,6 +470,33 @@ export const useCapacityStore = create<CapacityState>()(
           statusBanner: next ? 'Sensory sounds turned ON' : 'Sensory sounds muted'
         });
         sensoryFeedback.setSoundEnabled(next);
+      },
+
+      toggleNotificationsEnabled: async () => {
+        const { notificationService } = await import('../services/notificationService');
+        const next = !get().notificationsEnabled;
+        if (next) {
+          const granted = await notificationService.requestPermissions();
+          if (granted) {
+            await notificationService.scheduleDailyReminders();
+            set({ notificationsEnabled: true, statusBanner: '🌿 Gentle Daily Check-ins scheduled (9am & 9pm)' });
+          } else {
+            set({ notificationsEnabled: false, statusBanner: '⚠️ Notification permission was not granted by your device' });
+          }
+        } else {
+          await notificationService.cancelAllDailyReminders();
+          set({ notificationsEnabled: false, statusBanner: 'Daily Check-in reminders turned OFF' });
+        }
+      },
+
+      sendTestNotification: async () => {
+        const { notificationService } = await import('../services/notificationService');
+        const sent = await notificationService.sendTestNotification();
+        if (sent) {
+          set({ statusBanner: '🌿 Test reminder sent! Check your notification center in 3s.' });
+        } else {
+          set({ statusBanner: '⚠️ Please enable notification permissions in your device settings.' });
+        }
       },
 
       toggleHapticsEnabled: () => {
@@ -1576,6 +1607,7 @@ export const useCapacityStore = create<CapacityState>()(
         capacityMetaphor: state.capacityMetaphor,
         isOnboarded: state.isOnboarded,
         soundEnabled: state.soundEnabled,
+        notificationsEnabled: state.notificationsEnabled,
         hapticsEnabled: state.hapticsEnabled
       })
     }
