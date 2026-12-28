@@ -19,6 +19,7 @@ import { StatsScreen } from '../screens/StatsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { AuthScreen } from '../screens/AuthScreen';
+import { VerifyEmailScreen } from '../screens/VerifyEmailScreen';
 
 interface NavItem {
   id: AppScreen;
@@ -374,6 +375,25 @@ export const ScreenRouter: React.FC = () => {
  * Backwards compatibility export for AppNavigator.
  */
 export const AppNavigator: React.FC = () => {
+  const [verifyToken, setVerifyToken] = React.useState<string | null>(() => {
+    if (typeof window !== 'undefined' && window.location?.pathname === '/verify-email') {
+      return new URLSearchParams(window.location.search).get('token') || '';
+    }
+    return null;
+  });
+  if (verifyToken !== null) {
+    return (
+      <VerifyEmailScreen
+        token={verifyToken}
+        onDone={() => {
+          if (typeof window !== 'undefined' && window.history?.replaceState) {
+            window.history.replaceState({}, '', '/');
+          }
+          setVerifyToken(null);
+        }}
+      />
+    );
+  }
   return <ScreenRouter />;
 };
 

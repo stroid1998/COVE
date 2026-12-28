@@ -759,10 +759,6 @@ router.get('/', (_req: Request, res: Response) => {
         </div>
 
         
-        <div style="margin-top: 14px; text-align: center;">
-          <button id="openQrBtn" type="button" style="background:none; border:none; color:var(--accent); font-size:12px; font-weight:700; cursor:pointer; text-decoration:underline;">📱 First time? Click here to Scan Authenticator QR Code</button>
-        </div>
-
         <button id="unlockBtn" class="btn-primary" style="padding: 14px; font-size: 14px; font-weight: 700;" data-action="do-login">Verify Credentials & Unlock Vault ➔</button>
 
         <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-subtle); text-align: center; font-size: 11px; color: var(--text-muted);">
@@ -770,28 +766,6 @@ router.get('/', (_req: Request, res: Response) => {
         </div>
       </div>
     </div>
-
-    
-      <!-- Setup Authenticator QR Code Modal (Clickable from login screen) -->
-      <div id="qrModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:99999; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
-        <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:16px; padding:32px; max-width:400px; width:90%; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.5);">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-            <h3 style="font-size:18px; font-weight:800; color:var(--text-primary);">📱 Scan Authenticator QR</h3>
-            <button id="closeQrBtn" style="background:none; border:none; color:var(--text-secondary); font-size:22px; cursor:pointer; padding:4px 8px;">✕</button>
-          </div>
-          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:18px; line-height:1.4;">
-            Open <b>Google Authenticator</b> or <b>1Password</b> on your phone, tap <b>Scan a QR code</b>, and point your camera here:
-          </p>
-          <div style="background:#FFFFFF; padding:16px; border-radius:12px; display:inline-block; margin-bottom:18px; box-shadow:0 4px 12px rgba(0,0,0,0.2);">
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=otpauth%3A%2F%2Ftotp%2FCOVE%3AFounder%3Fsecret%3D2252ZXNUIYV7TFWHZNFNDJOCYFHALVCU%26issuer%3DCOVE" alt="Authenticator QR Code" style="width:200px; height:200px; display:block;" />
-          </div>
-          <div style="background:var(--bg-card-inner); border:1px solid var(--border-subtle); padding:10px 14px; border-radius:8px; margin-bottom:16px; text-align:left;">
-            <span style="font-size:11px; color:var(--text-muted); display:block; text-transform:uppercase; font-weight:700;">Manual Entry Key:</span>
-            <code style="font-size:13px; font-weight:800; color:var(--accent); word-break:break-all; letter-spacing:1px;">2252ZXNUIYV7TFWHZNFNDJOCYFHALVCU</code>
-          </div>
-          <button id="doneQrBtn" class="btn-primary" style="padding:10px 20px; font-size:13px;">Done • Return to Login ➔</button>
-        </div>
-      </div>
 
     <!-- MAIN FOUNDER DASHBOARD VIEW (HIDDEN INITIALLY) -->
 
@@ -1680,16 +1654,6 @@ router.get('/', (_req: Request, res: Response) => {
 
     // Unified Event Listeners (Zero inline event handlers in compliance with strict nonce CSP)
     
-    document.addEventListener('click', function(e) {
-      if (e.target && e.target.id === 'openQrBtn') {
-        const modal = document.getElementById('qrModal');
-        if (modal) modal.style.display = 'flex';
-      } else if (e.target && (e.target.id === 'closeQrBtn' || e.target.id === 'doneQrBtn')) {
-        const modal = document.getElementById('qrModal');
-        if (modal) modal.style.display = 'none';
-      }
-    });
-
     document.addEventListener('click', function(e) {
       const actionEl = e.target.closest('[data-action]');
       if (actionEl) {

@@ -607,6 +607,15 @@ export const useCapacityStore = create<CapacityState>()(
           const shouldCaptureGuestBackup = !state.isAuthenticated;
           const newGuestBackup = shouldCaptureGuestBackup ? state.tasks : state.guestTasksBackup;
 
+          if ((res as any).requiresVerification || !(res as any).token) {
+            set({
+              isAuthenticated: false,
+              activeScreen: 'auth',
+              statusBanner: 'Account created! Please check your email to verify your account before signing in.'
+            });
+            return { success: true };
+          }
+
           set({
             user: res.user,
             guestTasksBackup: newGuestBackup,

@@ -80,6 +80,19 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 }
 
 export const CapacityApi = {
+  async verifyEmail(token: string): Promise<{ success: boolean; message?: string } | null> {
+    return request<{ success: boolean; message?: string }>('/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ token })
+    });
+  },
+
+  async resendVerification(email: string): Promise<{ success: boolean; message?: string } | null> {
+    return request<{ success: boolean; message?: string }>('/auth/resend-verification', {
+      method: 'POST',
+      body: JSON.stringify({ email })
+    });
+  },
   async login(email: string, password: string): Promise<{ user: User; token: string } | null> {
     if (!password) {
       throw new Error('Password required');

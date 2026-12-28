@@ -273,6 +273,47 @@ const forgotPasswordSchema = z.object({
 });
 
 /**
+ * POST /api/auth/resend-verification
+ * Re-sends a fresh verification link for unverified accounts.
+ */
+router.post('/resend-verification', authRateLimiter, async (req, res) => {
+  try {
+    const parsed = forgotPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, error: parsed.error.format() });
+    }
+    const { email } = parsed.data;
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    if (user && !user.emailVerified) {
+      const rawVerificationToken = crypto.randomBytes(32).toString('hex');
+      const verificationHash = hashToken(rawVerificationToken);
+      const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          verificationToken: verificationHash,
+          verificationExpires
+        }
+      });
+
+      await sendVerificationEmail(user.email, rawVerificationToken).catch((err) => {
+        console.error('[POST /api/auth/resend-verification] Failed to send email:', err);
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'If an unverified account exists with this email, a new verification link has been sent.'
+    });
+  } catch (error) {
+    console.error('[POST /api/auth/resend-verification] error:', error);
+    res.status(500).json({ success: false, error: 'Failed to resend verification email' });
+  }
+});
+
+/**
  * POST /api/auth/forgot-password
  * Constant-time response against user enumeration. Generates expiring 6-digit OTP code.
  * Stores strictly SHA-256 hashed token in the database and dispatches via Resend/Email.
