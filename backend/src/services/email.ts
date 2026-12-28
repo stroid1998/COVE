@@ -58,7 +58,7 @@ export async function sendEmail({ to, subject, html, text }: SendEmailParams): P
  */
 export async function sendVerificationEmail(to: string, rawToken: string): Promise<{ success: boolean; error?: string }> {
   // The verification link points to the web app's /verify-email route with the raw token
-  const verificationUrl = `${process.env.APP_PUBLIC_URL || 'https://cove.app'}/verify-email?token=${encodeURIComponent(rawToken)}`;
+  const verificationUrl = `${process.env.APP_PUBLIC_URL || 'http://localhost:8081'}/verify-email?token=${encodeURIComponent(rawToken)}`;
 
   const html = `
     <!DOCTYPE html>

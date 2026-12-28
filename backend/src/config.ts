@@ -44,6 +44,13 @@ const schema = z.object({
       message: 'FOUNDER_JWT_SECRET must be distinct and differ from JWT_SECRET'
     });
   }
+  if (e.NODE_ENV === 'production' && !process.env.APP_PUBLIC_URL) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['APP_PUBLIC_URL'],
+      message: 'APP_PUBLIC_URL must be set in production environment'
+    });
+  }
   if (e.NODE_ENV === 'production' && e.REQUIRE_EMAIL_VERIFICATION !== 'true') {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,

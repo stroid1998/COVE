@@ -1192,6 +1192,8 @@ router.get('/', (_req: Request, res: Response) => {
       const inputEl = document.getElementById('secretInput');
       const unlockBtn = document.getElementById('unlockBtn');
       const secretKey = inputEl ? inputEl.value.trim() : '';
+      const totpEl = document.getElementById('totpInput');
+      const totpCode = totpEl ? totpEl.value.replace(/\\s+/g, '') : '';
       const errBox = document.getElementById('loginError');
       errBox.style.display = 'none';
 
@@ -1210,7 +1212,7 @@ router.get('/', (_req: Request, res: Response) => {
         const res = await fetch('/founder-vault/api/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ secretKey })
+          body: JSON.stringify({ secretKey, totpCode })
         });
         const data = await res.json();
         if (data.success && data.token) {

@@ -15,7 +15,7 @@ import {
   TopNavBar,
   MobileTopBar,
   BottomTabBar,
-  ScreenRouter
+  AppNavigator
 } from './src/navigation/AppNavigator';
 import { RamBudgetModal } from './src/components/RamBudgetModal';
 import { PremiumReverseTrialModal } from './src/components/PremiumReverseTrialModal';
@@ -95,7 +95,7 @@ export default function App(): React.JSX.Element {
             )}
 
             {/* Active Screen View */}
-            <ScreenRouter />
+            <AppNavigator />
           </View>
         </ScrollView>
 

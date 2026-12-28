@@ -1,3 +1,4 @@
+import { CapacityApi } from '../services/api';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -32,6 +33,7 @@ export const AuthScreen: React.FC = () => {
   const [otpCode, setOtpCode] = useState<string>('');
   const [name, setName] = useState<string>(user?.name || '');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showResendVerification, setShowResendVerification] = useState(false);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -102,6 +104,10 @@ export const AuthScreen: React.FC = () => {
           return;
         }
         const res = await registerUser(trimmedEmail, password, name.trim() || undefined);
+        if (res.success) {
+          setShowResendVerification(true);
+          setInfoMessage('Check your inbox for the verification link.');
+        }
         setIsSubmitting(false);
         if (res && !res.success) {
           setErrorMessage(res.error || 'Authentication failed. Please check your credentials or network connection.');
@@ -115,7 +121,9 @@ export const AuthScreen: React.FC = () => {
         const res = await loginUser(trimmedEmail, password);
         setIsSubmitting(false);
         if (res && !res.success) {
-          setErrorMessage(res.error || 'Incorrect email or password. Please verify your credentials and try again.');
+          const errMsg = res.error || 'Incorrect email or password. Please verify your credentials and try again.';
+          setErrorMessage(errMsg);
+          if (errMsg.toLowerCase().includes('verify')) setShowResendVerification(true);
         }
       }
     } catch (e: any) {
@@ -163,6 +171,22 @@ export const AuthScreen: React.FC = () => {
             <View style={styles.infoBox}>
               <Text style={styles.infoText}>{infoMessage}</Text>
             </View>
+          )}
+
+          {showResendVerification && (
+            <TouchableOpacity
+              style={{ marginBottom: 12, alignSelf: 'center' }}
+              onPress={async () => {
+                const trimmed = email.trim();
+                if (!trimmed) return;
+                await CapacityApi.resendVerification(trimmed);
+                setInfoMessage('If an unverified account exists, a new verification link has been sent.');
+              }}
+            >
+              <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' }}>
+                Resend verification email
+              </Text>
+            </TouchableOpacity>
           )}
 
           {mode === 'signup' && (

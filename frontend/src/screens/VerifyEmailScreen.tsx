@@ -21,14 +21,20 @@ export const VerifyEmailScreen: React.FC<VerifyEmailScreenProps> = ({ token, onD
         }
         return;
       }
-      const res = await CapacityApi.verifyEmail(token);
-      if (!mounted) return;
-      if (res?.success) {
-        setStatus('success');
-        setMessage(res.message || 'Email verified! You can now sign in.');
-      } else {
+      try {
+        const res = await CapacityApi.verifyEmail(token);
+        if (!mounted) return;
+        if (res?.success) {
+          setStatus('success');
+          setMessage(res.message || 'Email verified! You can now sign in.');
+        } else {
+          setStatus('error');
+          setMessage('Invalid or expired verification link.');
+        }
+      } catch (err: any) {
+        if (!mounted) return;
         setStatus('error');
-        setMessage('Invalid or expired verification link.');
+        setMessage(err?.message || 'Invalid or expired verification link.');
       }
     })();
     return () => {
