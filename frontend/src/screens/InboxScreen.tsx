@@ -131,6 +131,9 @@ export const InboxScreen: React.FC = () => {
           <Text style={styles.quickAddBtnText}>Save to Inbox</Text>
         </TouchableOpacity>
       </View>
+      <Text style={[styles.inboxHintText, { color: colors.textSecondary }]}>
+        Park tasks here without scheduling pressure. You can assign them to today whenever you have free capacity.
+      </Text>
 
       {/* 1-Tap Starter Routine Packs */}
       <View style={[styles.routinePacksWrap, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
@@ -159,35 +162,116 @@ export const InboxScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* Category Filter Pills */}
-      <View style={styles.filterRow}>
-        {(['ALL', 'FOCUS', 'ADMIN', 'MEETINGS', 'REST'] as FilterCategory[]).map((cat) => {
-          const isSelected = filter === cat;
-          const bg = isSelected ? (cat === 'ALL' ? '#9CAF88' : CATEGORY_CONFIG[cat].pastelColor) : colors.background;
-          const txt = isSelected ? '#232E1E' : colors.textPrimary;
-          return (
-            <TouchableOpacity
-              key={cat}
-              style={[styles.filterPill, { backgroundColor: bg, borderColor: colors.border }]}
-              onPress={() => setFilter(cat)}
-            >
-              <Text style={[styles.filterText, { color: txt }]}>
-                {cat === 'ALL' ? 'All Tasks' : CATEGORY_CONFIG[cat].label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      {/* Category Filter Pills & Reset Filter */}
+      <View style={styles.filterContainer}>
+        <View style={styles.filterRow}>
+          {(['ALL', 'FOCUS', 'ADMIN', 'MEETINGS', 'REST'] as FilterCategory[]).map((cat) => {
+            const isSelected = filter === cat;
+            const bg = isSelected ? (cat === 'ALL' ? '#9CAF88' : CATEGORY_CONFIG[cat].pastelColor) : colors.background;
+            const txt = isSelected ? '#232E1E' : colors.textPrimary;
+            return (
+              <TouchableOpacity
+                key={cat}
+                style={[styles.filterPill, { backgroundColor: bg, borderColor: colors.border }]}
+                onPress={() => setFilter(cat)}
+                accessibilityRole="button"
+                accessibilityLabel={`Filter by ${cat}`}
+              >
+                <Text style={[styles.filterText, { color: txt }]}>
+                  {cat === 'ALL' ? 'All Tasks' : CATEGORY_CONFIG[cat].label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {(filter !== 'ALL' || searchQuery.trim().length > 0) && (
+          <TouchableOpacity
+            style={[styles.resetFiltersBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+            onPress={() => {
+              setFilter('ALL');
+              setSearchQuery('');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Clear all active filters"
+          >
+            <Text style={[styles.resetFiltersBtnText, { color: colors.accent }]}>
+              ✕ Clear All Filters
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Task List */}
       {inboxTasks.length === 0 ? (
         <View style={[styles.emptyBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <Text style={styles.emptyIcon}>📦</Text>
           <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-            Universal Inbox is clear ✨
+            Universal Inbox is Clear ✨
           </Text>
           <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
-            No parked tasks in this category. Tap a Starter Routine above or brain-dump a thought above to park it safely.
+            {filter !== 'ALL'
+              ? `No parked tasks in ${CATEGORY_CONFIG[filter]?.label || filter}.`
+              : 'No parked tasks yet. Tap a Starter Routine above or brain-dump a thought above to park it safely.'}
           </Text>
+          {filter !== 'ALL' ? (
+            <TouchableOpacity
+              style={[styles.emptyActionBtn, { backgroundColor: colors.accent }]}
+              onPress={() => setFilter('ALL')}
+              accessibilityRole="button"
+              accessibilityLabel="View All Tasks"
+            >
+              <Text style={styles.emptyActionBtnText}>View All Tasks</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={[styles.emptyActionBtn, { backgroundColor: '#9CAF88' }]}
+              onPress={() => handleApplyRoutinePack('MORNING')}
+              accessibilityRole="button"
+              accessibilityLabel="Add Morning Launchpad Routine"
+            >
+              <Text style={[styles.emptyActionBtnText, { color: '#232E1E' }]}>🌅 Add Morning Launchpad</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      ) : filteredTasks.length === 0 ? (
+        <View style={[styles.emptyBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <Text style={styles.emptyIcon}>🔍</Text>
+          <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+            No Matches Found
+          </Text>
+          <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
+            No parked tasks match "{searchQuery}".
+          </Text>
+          <View style={styles.zeroStateChipsRow}>
+            <Text style={[styles.zeroStateChipsLead, { color: colors.textMuted }]}>Try quick filters:</Text>
+            <TouchableOpacity
+              style={[styles.zeroSearchChip, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+              onPress={() => setSearchQuery('water')}
+            >
+              <Text style={[styles.zeroSearchChipText, { color: colors.textPrimary }]}>💧 water</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.zeroSearchChip, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+              onPress={() => setSearchQuery('meds')}
+            >
+              <Text style={[styles.zeroSearchChipText, { color: colors.textPrimary }]}>💊 meds</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.zeroSearchChip, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+              onPress={() => setSearchQuery('email')}
+            >
+              <Text style={[styles.zeroSearchChipText, { color: colors.textPrimary }]}>📧 email</Text>
+            </TouchableOpacity>
+          </View>
+          <TouchableOpacity
+            style={[styles.emptyActionBtn, { backgroundColor: colors.accent }]}
+            onPress={() => setSearchQuery('')}
+            accessibilityRole="button"
+            accessibilityLabel="Clear Search Filter"
+          >
+            <Text style={styles.emptyActionBtnText}>Clear Search Filter</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <View style={styles.tasksList}>
@@ -333,8 +417,14 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: 12,
     borderWidth: 1,
-    marginBottom: 12,
+    marginBottom: 6,
     gap: 8
+  },
+  inboxHintText: {
+    fontSize: 12,
+    lineHeight: 16,
+    marginBottom: 12,
+    paddingHorizontal: 2
   },
   quickInput: {
     flex: 1,
@@ -475,9 +565,13 @@ const styles = StyleSheet.create({
   },
   emptyBox: {
     padding: 24,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center'
+  },
+  emptyIcon: {
+    fontSize: 32,
+    marginBottom: 8
   },
   emptyTitle: {
     fontSize: 16,
@@ -486,7 +580,40 @@ const styles = StyleSheet.create({
   },
   emptyDesc: {
     fontSize: 13,
-    textAlign: 'center'
+    textAlign: 'center',
+    lineHeight: 18,
+    maxWidth: 340,
+    marginBottom: 12
+  },
+  emptyActionBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  emptyActionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700'
+  },
+  filterContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12
+  },
+  resetFiltersBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1
+  },
+  resetFiltersBtnText: {
+    fontSize: 12,
+    fontWeight: '700'
   },
   connectorsWrap: {
     marginTop: 18,
@@ -550,5 +677,27 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     marginTop: 2
+  },
+  zeroStateChipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+    marginTop: 8,
+    marginBottom: 14,
+    justifyContent: 'center'
+  },
+  zeroStateChipsLead: {
+    fontSize: 12
+  },
+  zeroSearchChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1
+  },
+  zeroSearchChipText: {
+    fontSize: 12,
+    fontWeight: '600'
   }
 });

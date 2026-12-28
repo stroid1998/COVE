@@ -251,6 +251,9 @@ export const ProgressiveInput: React.FC = () => {
           </Text>
         </TouchableOpacity>
       </View>
+      <Text style={[styles.inputHintText, { color: colors.textSecondary }]}>
+        Tip: Type naturally (e.g. "Water plants at 4pm for 15m") or paste multiple lines for a guilt-free brain dump.
+      </Text>
 
       {/* Gentle Budget Exceeded Dialogue */}
       {pendingTaskPayload && (
@@ -423,6 +426,9 @@ export const ProgressiveInput: React.FC = () => {
               🛡️ {isSurvivalTask ? 'Essential Routine (Protected in Bad Day Mode)' : 'Mark as Essential Routine'}
             </Text>
           </TouchableOpacity>
+          <Text style={[styles.fieldHintText, { color: colors.textSecondary }]}>
+            Essential routines (medication, food, hydration) stay visible even when Bad Day Mode collapses your schedule.
+          </Text>
 
           {/* Form Action Buttons */}
           <View style={styles.formActionsRow}>
@@ -472,6 +478,17 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     fontSize: 14
+  },
+  inputHintText: {
+    fontSize: 12,
+    marginTop: 6,
+    lineHeight: 16
+  },
+  fieldHintText: {
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 4,
+    marginBottom: 8
   },
   addBtn: {
     width: 42,

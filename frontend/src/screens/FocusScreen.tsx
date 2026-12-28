@@ -359,53 +359,58 @@ export const FocusScreen: React.FC = () => {
 
         {/* Custom Duration Stepper */}
         {showCustomTimer && (
-          <View style={[styles.customTimerRow, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-            <Text style={[styles.customTimerLabel, { color: colors.textSecondary }]}>
-              Duration:
-            </Text>
-            <TouchableOpacity
-              style={[styles.customStepBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              onPress={() => {
-                const cur = parseInt(customMinutes, 10) || 25;
-                setCustomMinutes(String(Math.max(1, cur - 5)));
-              }}
-              accessibilityLabel="Decrease 5 minutes"
-            >
-              <Text style={[styles.customStepText, { color: colors.textPrimary }]}>−</Text>
-            </TouchableOpacity>
-            <View style={[styles.customInputWrapper, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <TextInput
-                style={[styles.customTimerInput, { color: colors.textPrimary }]}
-                keyboardType="numeric"
-                value={customMinutes}
-                onChangeText={(t) => setCustomMinutes(t.replace(/[^0-9]/g, ''))}
-                selectTextOnFocus
-              />
-              <Text style={[styles.customTimerUnit, { color: colors.textMuted }]}>min</Text>
+          <View style={{ width: '100%' }}>
+            <View style={[styles.customTimerRow, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+              <Text style={[styles.customTimerLabel, { color: colors.textSecondary }]}>
+                Duration:
+              </Text>
+              <TouchableOpacity
+                style={[styles.customStepBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                onPress={() => {
+                  const cur = parseInt(customMinutes, 10) || 25;
+                  setCustomMinutes(String(Math.max(1, cur - 5)));
+                }}
+                accessibilityLabel="Decrease 5 minutes"
+              >
+                <Text style={[styles.customStepText, { color: colors.textPrimary }]}>−</Text>
+              </TouchableOpacity>
+              <View style={[styles.customInputWrapper, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <TextInput
+                  style={[styles.customTimerInput, { color: colors.textPrimary }]}
+                  keyboardType="numeric"
+                  value={customMinutes}
+                  onChangeText={(t) => setCustomMinutes(t.replace(/[^0-9]/g, ''))}
+                  selectTextOnFocus
+                />
+                <Text style={[styles.customTimerUnit, { color: colors.textMuted }]}>min</Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.customStepBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                onPress={() => {
+                  const cur = parseInt(customMinutes, 10) || 25;
+                  setCustomMinutes(String(Math.min(180, cur + 5)));
+                }}
+                accessibilityLabel="Increase 5 minutes"
+              >
+                <Text style={[styles.customStepText, { color: colors.textPrimary }]}>+</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.customSetBtn, { backgroundColor: colors.accent }]}
+                onPress={handleApplyCustomMinutes}
+                accessibilityLabel="Apply custom timer"
+              >
+                <Text style={styles.customSetBtnText}>Set Duration</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              style={[styles.customStepBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              onPress={() => {
-                const cur = parseInt(customMinutes, 10) || 25;
-                setCustomMinutes(String(Math.min(180, cur + 5)));
-              }}
-              accessibilityLabel="Increase 5 minutes"
-            >
-              <Text style={[styles.customStepText, { color: colors.textPrimary }]}>+</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.customSetBtn, { backgroundColor: colors.accent }]}
-              onPress={handleApplyCustomMinutes}
-              accessibilityLabel="Apply custom timer"
-            >
-              <Text style={styles.customSetBtnText}>Set</Text>
-            </TouchableOpacity>
+            <Text style={[styles.customTimerHelperText, { color: colors.textMuted }]}>
+              Set your desired focus block in minutes (between 1 and 180).
+            </Text>
           </View>
         )}
 
         <View style={styles.timerControlsRow}>
           <TouchableOpacity
-            style={[styles.timerBtn, { backgroundColor: isRunning ? '#D99C78' : '#232E1E' }]}
+            style={[styles.timerBtn, { backgroundColor: isRunning ? colors.warningSoft : colors.accent }]}
             onPress={handleToggleTimer}
             accessibilityRole="button"
             accessibilityLabel={isRunning ? 'Pause Timer' : 'Start Focus Timer'}
@@ -759,7 +764,8 @@ const styles = StyleSheet.create({
   timerPillText: {
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.5
+    letterSpacing: 0.5,
+    fontVariant: ['tabular-nums']
   },
   presetsRow: {
     flexDirection: 'row',
@@ -777,7 +783,8 @@ const styles = StyleSheet.create({
   },
   presetBtnText: {
     fontSize: 12,
-    fontWeight: '700'
+    fontWeight: '700',
+    fontVariant: ['tabular-nums']
   },
   customTimerRow: {
     flexDirection: 'row',
@@ -837,6 +844,11 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 12
+  },
+  customTimerHelperText: {
+    fontSize: 11,
+    marginTop: 6,
+    textAlign: 'center'
   },
   timerCard: {
     padding: 18,

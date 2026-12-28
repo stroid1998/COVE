@@ -47,6 +47,13 @@ jobs:
           cd frontend
           npm ci
 
+      - name: TypeScript Type Check (Backend & Frontend)
+        run: |
+          cd backend
+          npx tsc --noEmit
+          cd ../frontend
+          npx tsc --noEmit
+
       - name: Run Frontend Invariants & Hermes Encryption Suite
         run: |
           cd frontend

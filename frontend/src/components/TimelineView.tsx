@@ -18,7 +18,8 @@ export const TimelineView: React.FC = () => {
     badDayMode,
     activeTaskId,
     snowplowIncompleteTasks,
-    reshuffleTimelineFromNow
+    reshuffleTimelineFromNow,
+    setActiveScreen
   } = useCapacityStore();
 
   const colors = THEME_PALETTES[themeMode];
@@ -94,9 +95,21 @@ export const TimelineView: React.FC = () => {
       <ErrorBoundary fallbackTitle="Timeline view paused">
         {timelineItems.length === 0 ? (
           <View style={[styles.emptyBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              No tasks scheduled on the timeline right now. Add a task above or schedule one from the Universal Inbox below.
+            <Text style={styles.emptyIcon}>🌅</Text>
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+              Timeline is Clear
             </Text>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              No tasks are scheduled for today yet. Add a task using the input above or pick a task waiting in your Universal Inbox.
+            </Text>
+            <TouchableOpacity
+              style={[styles.emptyCtaBtn, { backgroundColor: colors.accent }]}
+              onPress={() => setActiveScreen('inbox')}
+              accessibilityRole="button"
+              accessibilityLabel="Browse Universal Inbox"
+            >
+              <Text style={styles.emptyCtaBtnText}>📥 Browse Universal Inbox</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.timelineList}>
@@ -216,12 +229,38 @@ const styles = StyleSheet.create({
   },
   emptyBox: {
     padding: 24,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    alignItems: 'center'
+    alignItems: 'center',
+    marginVertical: 4
+  },
+  emptyIcon: {
+    fontSize: 32,
+    marginBottom: 8
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 4,
+    textAlign: 'center'
   },
   emptyText: {
-    fontSize: 14,
-    textAlign: 'center'
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 18,
+    maxWidth: 340,
+    marginBottom: 14
+  },
+  emptyCtaBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  emptyCtaBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700'
   }
 });

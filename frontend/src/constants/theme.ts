@@ -17,46 +17,46 @@ export interface ThemeColors {
 
 export const THEME_PALETTES: Record<ThemeMode, ThemeColors> = {
   light: {
-    background: '#F7F5F0',      // Warm off-white (Never pure #FFF)
-    surface: '#EFECE6',         // Soft stone card surface
-    surfaceElevated: '#E6E2DA', // Slightly deeper warm surface
-    textPrimary: '#2C2A29',     // Warm charcoal (Never pure #000)
-    textSecondary: '#5C5854',   // Muted earth brown-gray
-    textMuted: '#8C8680',       // Quiet label gray
-    border: '#DCD7CE',          // Soft structural border
-    borderActive: '#4A5D4E',    // High-contrast deep sage for "Now" anchor
-    accent: '#6B8E78',          // Calm botanical accent
-    warningSoft: '#D99C78',     // Gentle terracotta notice (Never alarming red)
-    bufferBg: '#EAE6DF',        // Transition buffer background
-    bufferText: '#6E6A64'       // Transition buffer text
+    background: 'oklch(96.5% 0.008 85)',      // Warm calm off-white canvas
+    surface: 'oklch(93.8% 0.010 85)',         // Soft stone card surface
+    surfaceElevated: 'oklch(90.5% 0.012 85)', // Slightly deeper elevated warm surface
+    textPrimary: 'oklch(26.0% 0.008 55)',     // Warm legible charcoal (never pure black)
+    textSecondary: 'oklch(45.0% 0.010 60)',   // Muted earth brown-gray
+    textMuted: 'oklch(60.0% 0.010 65)',       // Quiet label tone
+    border: 'oklch(86.5% 0.010 85)',          // 1px subtle boundary border
+    borderActive: 'oklch(48.0% 0.055 145)',   // Botanical forest accent for "Now" anchor
+    accent: 'oklch(56.0% 0.058 145)',         // Single flat botanical accent for CTAs
+    warningSoft: 'oklch(70.0% 0.085 55)',     // Gentle terracotta notice (never alarming red)
+    bufferBg: 'oklch(91.5% 0.010 85)',        // Transition buffer background
+    bufferText: 'oklch(50.0% 0.010 65)'       // Transition buffer text
   },
   dark: {
-    background: '#1C1C1E',      // Warm dark gray (Never pure #000)
-    surface: '#262629',         // Soft dark slate card surface
-    surfaceElevated: '#303034', // Elevated warm dark surface
-    textPrimary: '#E8E6E1',     // Soft parchment white (Never pure #FFF)
-    textSecondary: '#B0ACA5',   // Muted warm silver
-    textMuted: '#78746E',       // Quiet dark mode label
-    border: '#38383C',          // Soft dark border
-    borderActive: '#9CAF88',    // Glowing sage border for "Now" anchor
-    accent: '#9CAF88',          // Sage green accent
-    warningSoft: '#D99C78',     // Gentle terracotta notice
-    bufferBg: '#222225',        // Transition buffer dark background
-    bufferText: '#9A9690'       // Transition buffer dark text
+    background: 'oklch(22.0% 0.006 280)',     // Warm sensory dark slate (never pure black)
+    surface: 'oklch(26.5% 0.008 280)',        // Step 1: Card surface
+    surfaceElevated: 'oklch(31.5% 0.010 280)',// Step 2: Elevated surface (depth via lightness)
+    textPrimary: 'oklch(92.0% 0.008 85)',     // Soft parchment white (never pure #FFF)
+    textSecondary: 'oklch(72.0% 0.010 85)',   // Muted warm silver
+    textMuted: 'oklch(54.0% 0.008 85)',       // Quiet dark mode label
+    border: 'oklch(34.0% 0.008 280)',         // 1px translucent dark border
+    borderActive: 'oklch(72.0% 0.075 142)',   // Luminous sage border for "Now" anchor
+    accent: 'oklch(72.0% 0.075 142)',         // Sage green accent
+    warningSoft: 'oklch(70.0% 0.085 55)',     // Gentle terracotta notice
+    bufferBg: 'oklch(24.5% 0.006 280)',       // Transition buffer dark background
+    bufferText: 'oklch(66.0% 0.008 85)'       // Transition buffer dark text
   },
   high_contrast: {
-    background: '#F2EFEB',      // Slightly deeper parchment
-    surface: '#FFFFFF',         // Crisp clean surface for maximum readability in direct sunlight
-    surfaceElevated: '#E2DCD5', // Defined elevation
-    textPrimary: '#141414',     // Deepest charcoal for WCAG AAA contrast
-    textSecondary: '#33312E',   // High readability secondary
-    textMuted: '#595550',       // Accessible label tone
-    border: '#2C2A29',          // Bold, crisp outline
-    borderActive: '#1D4A27',    // Deep Forest Pine for active Now anchor
-    accent: '#1D4A27',          // High-contrast Botanical Forest
-    warningSoft: '#9E4416',     // Deep Terracotta (accessible contrast)
-    bufferBg: '#E5DFD7',        // High contrast buffer
-    bufferText: '#262422'       // High contrast buffer text
+    background: 'oklch(94.5% 0.008 85)',      // Parchment backdrop
+    surface: 'oklch(100% 0 0)',               // Crisp clean surface for maximum readability in direct sunlight
+    surfaceElevated: 'oklch(88.5% 0.010 85)', // Defined elevation
+    textPrimary: 'oklch(14.0% 0 0)',          // Deepest charcoal for WCAG AAA contrast
+    textSecondary: 'oklch(28.0% 0.008 60)',   // High readability secondary
+    textMuted: 'oklch(42.0% 0.010 65)',       // Accessible label tone
+    border: 'oklch(22.0% 0.008 60)',          // Bold, crisp outline
+    borderActive: 'oklch(35.0% 0.085 145)',   // Deep Forest Pine for active Now anchor
+    accent: 'oklch(35.0% 0.085 145)',         // High-contrast Botanical Forest
+    warningSoft: 'oklch(50.0% 0.12 45)',      // Deep Terracotta (accessible contrast)
+    bufferBg: 'oklch(90.0% 0.010 85)',        // High contrast buffer
+    bufferText: 'oklch(18.0% 0.008 60)'       // High contrast buffer text
   }
 };
 
@@ -72,29 +72,29 @@ export const CATEGORY_CONFIG: Record<Category, CategoryMeta> = {
   FOCUS: {
     label: 'Focus (Deep Work)',
     description: 'High cognitive effort',
-    pastelColor: '#9CAF88', // Sage Green
-    darkText: '#232E1E',
+    pastelColor: 'oklch(72.0% 0.075 142)', // Sage Green
+    darkText: 'oklch(24.0% 0.035 145)',
     mutedOpacity: 0.72
   },
   ADMIN: {
     label: 'Admin (Chores)',
     description: 'Routine logistics and errands',
-    pastelColor: '#B5A6C9', // Muted Lavender
-    darkText: '#2A2236',
+    pastelColor: 'oklch(74.0% 0.055 310)', // Muted Lavender
+    darkText: 'oklch(24.0% 0.030 310)',
     mutedOpacity: 0.72
   },
   MEETINGS: {
     label: 'Meetings (Social)',
     description: 'Calls and synchronous interaction',
-    pastelColor: '#D99C78', // Warm Terracotta
-    darkText: '#362115',
+    pastelColor: 'oklch(72.0% 0.085 55)',  // Warm Terracotta
+    darkText: 'oklch(26.0% 0.040 50)',
     mutedOpacity: 0.72
   },
   REST: {
     label: 'Rest (Recovery)',
     description: 'Decompression and survival routines',
-    pastelColor: '#A8C6D9', // Pale Sky Blue
-    darkText: '#1C2D38',
+    pastelColor: 'oklch(79.0% 0.055 225)', // Pale Sky Blue
+    darkText: 'oklch(24.0% 0.030 230)',
     mutedOpacity: 0.72
   }
 };

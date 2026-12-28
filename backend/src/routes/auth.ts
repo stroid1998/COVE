@@ -7,7 +7,7 @@ import { env } from '../config.js';
 import { hashPassword, verifyPassword, hashToken } from '../utils/security.js';
 import { authenticate, AuthenticatedRequest, invalidateSessionCache } from '../middleware/auth.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
-import { sendPasswordResetOtpEmail } from '../services/email.js';
+import { sendPasswordResetOtpEmail, sendVerificationEmail } from '../services/email.js';
 
 const router = Router();
 
@@ -167,6 +167,19 @@ router.post('/register', authRateLimiter, async (req, res) => {
       }
     });
 
+    if (shouldVerify) {
+      await sendVerificationEmail(user.email, rawVerificationToken).catch((err) => {
+        console.error('[POST /api/auth/register] Failed to send verification email:', err);
+      });
+      const { passwordHash: _, ...safeUser } = user;
+      return res.status(201).json({
+        success: true,
+        requiresVerification: true,
+        user: safeUser,
+        message: 'Account created. A verification link has been sent to your email address. Please verify before signing in.'
+      });
+    }
+
     const token = issueSession(user);
     const { passwordHash: _, ...safeUser } = user;
     res.status(201).json({ success: true, token, user: safeUser });
@@ -283,7 +296,8 @@ router.post('/forgot-password', authRateLimiter, async (req, res) => {
         where: { id: user.id },
         data: {
           passwordResetToken: resetTokenHash,
-          passwordResetExpires: resetExpires
+          passwordResetExpires: resetExpires,
+          passwordResetAttempts: 0
         }
       });
 
@@ -330,15 +344,32 @@ router.post('/reset-password', authRateLimiter, async (req, res) => {
     const { email, code, newPassword } = parsed.data;
     const incomingHash = hashToken(code);
 
-    const user = await prisma.user.findFirst({
-      where: {
-        email,
-        passwordResetToken: incomingHash,
-        passwordResetExpires: { gt: new Date() }
-      }
-    });
+    const user = await prisma.user.findUnique({ where: { email } });
 
-    if (!user) {
+    if (!user || !user.passwordResetToken || !user.passwordResetExpires || user.passwordResetExpires <= new Date()) {
+      return res.status(400).json({ success: false, error: 'Invalid or expired 6-digit verification code' });
+    }
+
+    if (user.passwordResetAttempts >= 5) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          passwordResetToken: null,
+          passwordResetExpires: null,
+          passwordResetAttempts: 0
+        }
+      });
+      return res.status(429).json({ success: false, error: 'Too many failed attempts. Please request a new verification code.' });
+    }
+
+    if (user.passwordResetToken !== incomingHash) {
+      const nextAttempts = user.passwordResetAttempts + 1;
+      await prisma.user.update({
+        where: { id: user.id },
+        data: nextAttempts >= 5
+          ? { passwordResetToken: null, passwordResetExpires: null, passwordResetAttempts: 0 }
+          : { passwordResetAttempts: nextAttempts }
+      });
       return res.status(400).json({ success: false, error: 'Invalid or expired 6-digit verification code' });
     }
 
@@ -351,6 +382,7 @@ router.post('/reset-password', authRateLimiter, async (req, res) => {
         passwordHash,
         passwordResetToken: null,
         passwordResetExpires: null,
+        passwordResetAttempts: 0,
         tokenVersion: { increment: 1 } // Instantly revoke all active sessions worldwide
       }
     });

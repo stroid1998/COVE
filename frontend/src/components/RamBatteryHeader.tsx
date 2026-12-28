@@ -235,7 +235,8 @@ const styles = StyleSheet.create({
   },
   badgeValue: {
     fontSize: 13,
-    fontWeight: '700'
+    fontWeight: '700',
+    fontVariant: ['tabular-nums']
   },
   badgeLabel: {
     fontSize: 10,
@@ -266,7 +267,8 @@ const styles = StyleSheet.create({
   },
   ramTitle: {
     fontSize: 15,
-    fontWeight: '700'
+    fontWeight: '700',
+    fontVariant: ['tabular-nums']
   },
   ramSubtext: {
     fontSize: 12,

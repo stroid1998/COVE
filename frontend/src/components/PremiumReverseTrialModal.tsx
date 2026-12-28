@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking } from 'react-native';
 import { useCapacityStore } from '../store/useCapacityStore';
 import { THEME_PALETTES } from '../constants/theme';
 
@@ -45,58 +45,151 @@ export const PremiumReverseTrialModal: React.FC = () => {
               <TouchableOpacity
                 style={[
                   styles.tierCard,
+                  styles.secondaryTierCard,
                   {
                     backgroundColor: colors.background,
-                    borderColor: user.subscriptionTier === 'FREE' ? '#9CAF88' : colors.border
+                    borderColor: user.subscriptionTier === 'FREE' ? colors.accent : colors.border
                   }
                 ]}
                 onPress={() => setShowPremiumModal(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Continue with Free Plan"
               >
-                <Text style={[styles.tierName, { color: colors.textPrimary }]}>
-                  Free Plan ($0.00)
+                <View style={styles.tierHeaderRow}>
+                  <Text style={[styles.tierName, { color: colors.textPrimary }]}>
+                    Free Plan
+                  </Text>
+                  <Text style={[styles.tierPrice, { color: colors.textPrimary }]}>
+                    $0.00
+                  </Text>
+                </View>
+                <Text style={[styles.tierFeatureLead, { color: colors.textSecondary }]}>
+                  Base features:
                 </Text>
-                <Text style={[styles.tierDesc, { color: colors.textSecondary }]}>
-                  Includes 50 bonus quick-adds. Unlimited full planning and manual task creation forever.
+                <Text style={[styles.tierBullet, { color: colors.textSecondary }]}>
+                  • Full daily energy & capacity budgeting (100% offline)
+                </Text>
+                <Text style={[styles.tierBullet, { color: colors.textSecondary }]}>
+                  • Visual timeline with automatic transition buffers
+                </Text>
+                <Text style={[styles.tierBullet, { color: colors.textSecondary }]}>
+                  • Zero-guilt snowplow & Bad Day Mode (-50% load)
+                </Text>
+                <Text style={[styles.tierBullet, { color: colors.textSecondary }]}>
+                  • Includes 50 starter quick-adds
                 </Text>
               </TouchableOpacity>
 
-              {/* Monthly Tier Option */}
+              {/* Annual / Recommended Tier Option - Asymmetric Hero Card */}
               <TouchableOpacity
                 style={[
                   styles.tierCard,
+                  styles.heroTierCard,
                   {
-                    backgroundColor: '#B5A6C9',
-                    borderColor: user.subscriptionTier === 'PREMIUM' ? '#2A2236' : colors.border
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.accent
                   }
                 ]}
                 onPress={() => upgradeSubscriptionTier('PREMIUM')}
+                accessibilityRole="button"
+                accessibilityLabel="Choose Premium Annual Plan"
               >
-                <Text style={[styles.tierName, { color: '#2A2236' }]}>
-                  Premium ($4.99 / month)
+                {/* Single badge allowed per guidelines */}
+                <View style={[styles.popularBadge, { backgroundColor: colors.accent }]}>
+                  <Text style={styles.popularBadgeText}>Most Popular</Text>
+                </View>
+
+                <View style={styles.tierHeaderRow}>
+                  <Text style={[styles.heroTierName, { color: colors.textPrimary }]}>
+                    Premium Annual
+                  </Text>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[styles.heroPrice, { color: colors.textPrimary }]}>
+                      $39.99<Text style={styles.pricePerYear}> / year</Text>
+                    </Text>
+                    <Text style={[styles.strikeThroughPrice, { color: colors.textMuted }]}>
+                      $59.88/yr billed monthly
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={[styles.savingsBadge, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  <Text style={[styles.savingsText, { color: colors.accent }]}>
+                    Save $19.89 / year (33% off)
+                  </Text>
+                </View>
+
+                <Text style={[styles.tierFeatureLead, { color: colors.textPrimary, marginTop: 8 }]}>
+                  Everything in Free Plan, plus:
                 </Text>
-                <Text style={[styles.tierDesc, { color: '#2A2236' }]}>
-                  Unlimited quick natural-language task entry and connected app synchronization.
+                <Text style={[styles.tierBullet, { color: colors.textSecondary }]}>
+                  • Unlimited natural-language quick-entry parser
                 </Text>
+                <Text style={[styles.tierBullet, { color: colors.textSecondary }]}>
+                  • End-to-end encrypted multi-device cloud synchronization
+                </Text>
+                <Text style={[styles.tierBullet, { color: colors.textSecondary }]}>
+                  • Full ambient sound engine (Pink noise, ocean tides, Lo-Fi)
+                </Text>
+
+                <View style={[styles.heroCtaButton, { backgroundColor: colors.accent }]}>
+                  <Text style={styles.heroCtaButtonText}>Choose Premium Annual</Text>
+                </View>
               </TouchableOpacity>
 
-              {/* Lifetime Unlock Option */}
+              {/* Lifetime Unlock Option - Secondary Tier */}
               <TouchableOpacity
                 style={[
                   styles.tierCard,
+                  styles.secondaryTierCard,
                   {
-                    backgroundColor: '#9CAF88',
-                    borderColor: user.subscriptionTier === 'LIFETIME' ? '#232E1E' : colors.border
+                    backgroundColor: colors.background,
+                    borderColor: user.subscriptionTier === 'LIFETIME' ? colors.accent : colors.border
                   }
                 ]}
                 onPress={() => upgradeSubscriptionTier('LIFETIME')}
+                accessibilityRole="button"
+                accessibilityLabel="Unlock Lifetime Access"
               >
-                <Text style={[styles.tierName, { color: '#232E1E' }]}>
-                  Lifetime Access ($49.99 one-time)
+                <View style={styles.tierHeaderRow}>
+                  <Text style={[styles.tierName, { color: colors.textPrimary }]}>
+                    Lifetime Member
+                  </Text>
+                  <Text style={[styles.tierPrice, { color: colors.textPrimary }]}>
+                    $49.99
+                  </Text>
+                </View>
+                <Text style={[styles.tierFeatureLead, { color: colors.textSecondary }]}>
+                  Everything in Premium, plus:
                 </Text>
-                <Text style={[styles.tierDesc, { color: '#232E1E' }]}>
-                  Pay once, keep forever. No subscription fees, and unlimited quick-adds.
+                <Text style={[styles.tierBullet, { color: colors.textSecondary }]}>
+                  • One-time payment, zero recurring subscription fees
+                </Text>
+                <Text style={[styles.tierBullet, { color: colors.textSecondary }]}>
+                  • Permanent VIP member status and lifetime updates
                 </Text>
               </TouchableOpacity>
+            </View>
+
+            {/* Legal terms & privacy notice for checkout */}
+            <View style={styles.legalBox}>
+              <Text style={[styles.legalText, { color: colors.textSecondary }]}>
+                Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current billing cycle. By continuing, you agree to our{' '}
+                <Text
+                  style={[styles.legalLink, { color: colors.accent }]}
+                  onPress={() => Linking.openURL('https://cove.app/terms').catch(() => {})}
+                >
+                  Terms of Service
+                </Text>
+                {' '}and{' '}
+                <Text
+                  style={[styles.legalLink, { color: colors.accent }]}
+                  onPress={() => Linking.openURL('https://cove.app/privacy').catch(() => {})}
+                >
+                  Privacy Policy
+                </Text>
+                .
+              </Text>
             </View>
 
             <TouchableOpacity
@@ -154,18 +247,104 @@ const styles = StyleSheet.create({
     lineHeight: 17
   },
   tiersContainer: {
-    gap: 10,
+    gap: 12,
     marginBottom: 16
   },
   tierCard: {
     padding: 14,
     borderRadius: 12,
-    borderWidth: 1.5
+    borderWidth: 1
+  },
+  secondaryTierCard: {
+    opacity: 0.92
+  },
+  heroTierCard: {
+    borderWidth: 2,
+    padding: 16,
+    position: 'relative'
+  },
+  popularBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginBottom: 8
+  },
+  popularBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5
+  },
+  tierHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 6
   },
   tierName: {
     fontSize: 15,
+    fontWeight: '700'
+  },
+  heroTierName: {
+    fontSize: 17,
+    fontWeight: '800'
+  },
+  tierPrice: {
+    fontSize: 16,
     fontWeight: '700',
-    marginBottom: 3
+    fontVariant: ['tabular-nums']
+  },
+  heroPrice: {
+    fontSize: 20,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums']
+  },
+  pricePerYear: {
+    fontSize: 13,
+    fontWeight: '500'
+  },
+  strikeThroughPrice: {
+    fontSize: 11,
+    textDecorationLine: 'line-through',
+    marginTop: 2,
+    fontVariant: ['tabular-nums']
+  },
+  savingsBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+    marginTop: 4,
+    marginBottom: 6
+  },
+  savingsText: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums']
+  },
+  tierFeatureLead: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 4
+  },
+  tierBullet: {
+    fontSize: 12,
+    lineHeight: 18,
+    marginBottom: 2
+  },
+  heroCtaButton: {
+    marginTop: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center'
+  },
+  heroCtaButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700'
   },
   tierDesc: {
     fontSize: 12
@@ -178,5 +357,20 @@ const styles = StyleSheet.create({
   closeBtnText: {
     fontSize: 14,
     fontWeight: '600'
+  },
+  legalBox: {
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    marginTop: 4,
+    marginBottom: 4
+  },
+  legalText: {
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center'
+  },
+  legalLink: {
+    fontWeight: '700',
+    textDecorationLine: 'underline'
   }
 });

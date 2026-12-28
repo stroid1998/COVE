@@ -39,6 +39,7 @@ export interface User {
 
 export interface Task {
   id: string;
+  clientId?: string | null;
   userId: string;
   title: string;
   plannedDate?: string | null;

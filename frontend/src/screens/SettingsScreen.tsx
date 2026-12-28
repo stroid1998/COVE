@@ -30,6 +30,9 @@ export const SettingsScreen: React.FC = () => {
   const hapticsEnabled = useCapacityStore((s) => s.hapticsEnabled);
   const toggleSoundEnabled = useCapacityStore((s) => s.toggleSoundEnabled);
   const toggleHapticsEnabled = useCapacityStore((s) => s.toggleHapticsEnabled);
+  const notificationsEnabled = useCapacityStore((s) => s.notificationsEnabled);
+  const toggleNotificationsEnabled = useCapacityStore((s) => s.toggleNotificationsEnabled);
+  const sendTestNotification = useCapacityStore((s) => s.sendTestNotification);
   const toggleCloudAiEnabled = useCapacityStore((s) => s.toggleCloudAiEnabled);
   const logoutUser = useCapacityStore((s) => s.logoutUser);
   const deleteAccount = useCapacityStore((s) => s.deleteAccount);
@@ -175,7 +178,7 @@ export const SettingsScreen: React.FC = () => {
         Alert.alert('Backup Ready', `${tasks.length} tasks and settings exported.`);
       }
     } catch {
-      setStatusBanner('Unable to export backup.');
+      setStatusBanner('Unable to export backup. Please verify device storage permissions and try again.');
     }
   };
 
@@ -206,7 +209,7 @@ export const SettingsScreen: React.FC = () => {
       Alert.alert(
         'Restore Backup',
         'To restore a JSON backup on mobile, open your Cove backup file with Cove or use cloud sync.',
-        [{ text: 'OK' }]
+        [{ text: 'Dismiss' }]
       );
     }
   };
@@ -246,7 +249,7 @@ export const SettingsScreen: React.FC = () => {
         setStatusBanner('📋 Markdown export ready.');
       }
     } catch {
-      setStatusBanner('Unable to export markdown.');
+      setStatusBanner('Unable to export markdown. Clipboard access was denied or unavailable.');
     }
   };
 
@@ -434,6 +437,58 @@ export const SettingsScreen: React.FC = () => {
             </Text>
           </TouchableOpacity>
         </View>
+      </View>
+
+      {/* 1C. Gentle Daily Reminders (Push Notifications) */}
+      <View style={[styles.card, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+          Gentle Daily Check-in Reminders
+        </Text>
+        <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>
+          Scheduled local prompts to protect your executive function (09:00 morning capacity anchor & 21:00 evening zero-guilt rollover):
+        </Text>
+
+        <View style={styles.dataActionsRow}>
+          <TouchableOpacity
+            style={[
+              styles.dataActionBtn,
+              {
+                backgroundColor: notificationsEnabled ? colors.surfaceElevated : colors.background,
+                borderColor: notificationsEnabled ? colors.accent : colors.border,
+                borderWidth: notificationsEnabled ? 2 : 1
+              }
+            ]}
+            onPress={toggleNotificationsEnabled}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: notificationsEnabled }}
+            accessibilityLabel="Toggle daily check-in notifications"
+          >
+            <Text style={[styles.dataActionBtnText, { color: colors.textPrimary }]}>
+              {notificationsEnabled ? '🔔 Daily Reminders: ON' : '🔕 Daily Reminders: OFF'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.dataActionBtn,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.border,
+                borderWidth: 1
+              }
+            ]}
+            onPress={sendTestNotification}
+            accessibilityRole="button"
+            accessibilityLabel="Send test notification"
+          >
+            <Text style={[styles.dataActionBtnText, { color: colors.textPrimary }]}>
+              ⚡ Send Test Prompt (3s)
+            </Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 8, fontStyle: 'italic', lineHeight: 15 }}>
+          100% on-device local notifications. No tracking, zero third-party push servers, and no background battery drain.
+        </Text>
       </View>
 
       {/* SECTION 2: DAILY PACING & ENERGY MODEL */}

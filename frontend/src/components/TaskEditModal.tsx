@@ -109,6 +109,9 @@ export const TaskEditModal: React.FC<TaskEditModalProps> = ({
               placeholder="What needs doing?"
               placeholderTextColor={colors.textMuted}
             />
+            <Text style={[styles.fieldHelperText, { color: colors.textSecondary }]}>
+              Keep it simple and actionable to lower executive burden.
+            </Text>
 
             {/* Category Selector */}
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Category</Text>
@@ -185,6 +188,9 @@ export const TaskEditModal: React.FC<TaskEditModalProps> = ({
                 );
               })}
             </View>
+            <Text style={[styles.fieldHelperText, { color: colors.textSecondary }]}>
+              Recurring habits auto-renew when completed, preserving your routines.
+            </Text>
 
             {/* Save Action */}
             <View style={styles.btnRow}>
@@ -253,6 +259,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15
+  },
+  fieldHelperText: {
+    fontSize: 11,
+    marginTop: 4,
+    lineHeight: 15
   },
   chipsRow: {
     flexDirection: 'row',

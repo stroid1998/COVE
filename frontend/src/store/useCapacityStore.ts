@@ -182,6 +182,9 @@ export interface CapacityState {
   isOnboarded: boolean;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
+  notificationsEnabled: boolean;
+  toggleNotificationsEnabled: () => Promise<void>;
+  sendTestNotification: () => Promise<void>;
 
   // Actions
   initializeApp: () => Promise<void>;
@@ -265,6 +268,7 @@ export const useCapacityStore = create<CapacityState>()(
       isOnboarded: false,
       soundEnabled: true,
       hapticsEnabled: true,
+      notificationsEnabled: false,
       lastReferralShareTime: null,
 
       initializeApp: async () => {
@@ -276,12 +280,6 @@ export const useCapacityStore = create<CapacityState>()(
               isLoading: false,
               activeScreen: get().isOnboarded ? get().activeScreen : 'onboarding'
             });
-            try {
-              const ann = await CapacityApi.getPublicAnnouncement();
-              if (ann && ann.announcement && !get().statusBanner) {
-                set({ statusBanner: ann.announcement });
-              }
-            } catch {}
             return;
           }
 
@@ -468,6 +466,33 @@ export const useCapacityStore = create<CapacityState>()(
         sensoryFeedback.setSoundEnabled(next);
       },
 
+      toggleNotificationsEnabled: async () => {
+        const { notificationService } = await import('../services/notificationService');
+        const next = !get().notificationsEnabled;
+        if (next) {
+          const granted = await notificationService.requestPermissions();
+          if (granted) {
+            await notificationService.scheduleDailyReminders();
+            set({ notificationsEnabled: true, statusBanner: '🌿 Gentle Daily Check-ins scheduled (9am & 9pm)' });
+          } else {
+            set({ notificationsEnabled: false, statusBanner: '⚠️ Notification permission was not granted by your device' });
+          }
+        } else {
+          await notificationService.cancelAllDailyReminders();
+          set({ notificationsEnabled: false, statusBanner: 'Daily Check-in reminders turned OFF' });
+        }
+      },
+
+      sendTestNotification: async () => {
+        const { notificationService } = await import('../services/notificationService');
+        const sent = await notificationService.sendTestNotification();
+        if (sent) {
+          set({ statusBanner: '🌿 Test reminder sent! Check your notification center in 3s.' });
+        } else {
+          set({ statusBanner: '⚠️ Please enable notification permissions in your device settings.' });
+        }
+      },
+
       toggleHapticsEnabled: () => {
         const next = !get().hapticsEnabled;
         set({
@@ -536,7 +561,7 @@ export const useCapacityStore = create<CapacityState>()(
         try {
           const res = await CapacityApi.login(email, password);
           if (!res || !res.user) {
-            return { success: false, error: 'Invalid email or password.' };
+            return { success: false, error: 'Incorrect email or password. Please verify your credentials and try again.' };
           }
           const state = get();
           const shouldCaptureGuestBackup = !state.isAuthenticated;
@@ -552,7 +577,7 @@ export const useCapacityStore = create<CapacityState>()(
           await get().initializeApp();
           return { success: true };
         } catch (err: any) {
-          return { success: false, error: err?.message || 'Login failed' };
+          return { success: false, error: err?.message || 'Login failed. Please check your network connection and try again.' };
         }
       },
 
@@ -560,7 +585,7 @@ export const useCapacityStore = create<CapacityState>()(
         try {
           return await CapacityApi.forgotPassword(email);
         } catch (err: any) {
-          return { success: false, message: err?.message || 'Failed to request password reset' };
+          return { success: false, message: err?.message || 'Failed to request password reset. Please check your network connection and try again.' };
         }
       },
 
@@ -568,7 +593,7 @@ export const useCapacityStore = create<CapacityState>()(
         try {
           return await CapacityApi.resetPassword(email, code, newPassword);
         } catch (err: any) {
-          return { success: false, message: err?.message || 'Failed to reset password' };
+          return { success: false, message: err?.message || 'Failed to reset password. Please check your verification code and try again.' };
         }
       },
 
@@ -576,7 +601,7 @@ export const useCapacityStore = create<CapacityState>()(
         try {
           const res = await CapacityApi.register(email, password, name);
           if (!res || !res.user) {
-            return { success: false, error: 'Registration failed. Email may already be in use.' };
+            return { success: false, error: 'Registration failed. This email is already associated with an account, or invalid details were provided.' };
           }
           const state = get();
           const shouldCaptureGuestBackup = !state.isAuthenticated;
@@ -592,7 +617,7 @@ export const useCapacityStore = create<CapacityState>()(
           await get().initializeApp();
           return { success: true };
         } catch (err: any) {
-          return { success: false, error: err?.message || 'Registration failed' };
+          return { success: false, error: err?.message || 'Registration failed. Please check your network connection and try again.' };
         }
       },
 
@@ -623,8 +648,8 @@ export const useCapacityStore = create<CapacityState>()(
         set({
           user: DEFAULT_USER,
           tasks: restoredGuestTasks,
-          outbox: [],
-          deadLetterQueue: [],
+          outbox: get().outbox,
+          deadLetterQueue: get().deadLetterQueue,
           isAuthenticated: false,
           activeScreen: 'auth',
           statusBanner: 'Signed out securely'
@@ -977,7 +1002,24 @@ export const useCapacityStore = create<CapacityState>()(
         });
 
         if (state.isAuthenticated) {
-          CapacityApi.updateTask(taskId, updates).catch(() => {});
+          try {
+            const res = await CapacityApi.updateTask(taskId, updates);
+            if (!res) throw new Error('Update failed or offline');
+          } catch {
+            set((prev) => ({
+              outbox: [
+                ...prev.outbox,
+                {
+                  id: `outbox-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                  userId: prev.user.id,
+                  type: 'UPDATE',
+                  taskId,
+                  payload: updates,
+                  timestamp: Date.now()
+                }
+              ]
+            }));
+          }
         }
       },
 
@@ -1576,6 +1618,7 @@ export const useCapacityStore = create<CapacityState>()(
         capacityMetaphor: state.capacityMetaphor,
         isOnboarded: state.isOnboarded,
         soundEnabled: state.soundEnabled,
+        notificationsEnabled: state.notificationsEnabled,
         hapticsEnabled: state.hapticsEnabled
       })
     }

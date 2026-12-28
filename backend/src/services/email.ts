@@ -54,6 +54,50 @@ export async function sendEmail({ to, subject, html, text }: SendEmailParams): P
 }
 
 /**
+ * Sends a calming email verification link to new registrants.
+ */
+export async function sendVerificationEmail(to: string, rawToken: string): Promise<{ success: boolean; error?: string }> {
+  // The verification link points to the web app's /verify-email route with the raw token
+  const verificationUrl = `${process.env.APP_PUBLIC_URL || 'https://cove.app'}/verify-email?token=${encodeURIComponent(rawToken)}`;
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      </head>
+      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0F172A; color: #F8FAFC; padding: 40px 20px; margin: 0;">
+        <div style="max-width: 480px; margin: 0 auto; background-color: #1E293B; border-radius: 16px; border: 1px solid #334155; padding: 32px; text-align: center;">
+          <div style="font-size: 38px; margin-bottom: 12px;">🌿</div>
+          <h1 style="color: #F8FAFC; font-size: 24px; font-weight: 700; margin: 0 0 8px 0;">Welcome to Cove</h1>
+          <p style="color: #94A3B8; font-size: 14px; line-height: 22px; margin: 0 0 28px 0;">
+            Thank you for joining. Please verify your email address to activate your account and begin pacing your day at your own rhythm.
+          </p>
+          <a href="${verificationUrl}" style="display: inline-block; background-color: #9CAF88; color: #0F172A; font-weight: 700; font-size: 15px; text-decoration: none; padding: 14px 32px; border-radius: 10px; margin-bottom: 24px;">
+            Verify My Email
+          </a>
+          <p style="color: #64748B; font-size: 13px; line-height: 20px; margin: 0 0 20px 0;">
+            This link expires in <strong>24 hours</strong>. If you did not create a Cove account, you can safely ignore this email.
+          </p>
+          <hr style="border: none; border-top: 1px solid #334155; margin: 24px 0;" />
+          <p style="color: #475569; font-size: 11px; margin: 0;">
+            Cove • The neurodivergent daily pacing engine
+          </p>
+        </div>
+      </body>
+    </html>
+  `;
+
+  return sendEmail({
+    to,
+    subject: 'Verify your Cove account email',
+    html,
+    text: `Welcome to Cove! Verify your email here: ${verificationUrl}\n\nThis link expires in 24 hours.`
+  });
+}
+
+/**
  * Sends a calming 6-digit password reset OTP email.
  */
 export async function sendPasswordResetOtpEmail(to: string, otpCode: string): Promise<{ success: boolean; error?: string }> {

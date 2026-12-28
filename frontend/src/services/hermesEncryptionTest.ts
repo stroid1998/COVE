@@ -3,6 +3,7 @@
 console.log('\n--- Group 12: Hermes-Compatible Authenticated Storage Encryption ---');
 
 const { xchacha20poly1305 } = require('@noble/ciphers/chacha.js');
+import { decryptEnvelopePayload } from './encryptedStorage';
 
 let hermesPass = 0;
 let hermesTotal = 0;

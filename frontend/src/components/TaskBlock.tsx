@@ -419,7 +419,8 @@ const styles = StyleSheet.create({
   timeRange: {
     fontSize: 12,
     fontWeight: '700',
-    flexShrink: 1
+    flexShrink: 1,
+    fontVariant: ['tabular-nums']
   },
   rightPills: {
     flexDirection: 'row',
@@ -474,7 +475,8 @@ const styles = StyleSheet.create({
   },
   ramTagText: {
     fontSize: 11,
-    fontWeight: '700'
+    fontWeight: '700',
+    fontVariant: ['tabular-nums']
   },
   titleRow: {
     flexDirection: 'row',

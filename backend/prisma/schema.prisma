@@ -28,6 +28,7 @@ model User {
   verificationExpires DateTime?
   passwordResetToken String?
   passwordResetExpires DateTime?
+  passwordResetAttempts Int     @default(0)
   tasks             Task[]
 }
 

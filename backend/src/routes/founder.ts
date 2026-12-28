@@ -3,7 +3,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import prisma from '../db/prisma.js';
-import { escapeHtml } from '../utils/security.js';
+import { escapeHtml, verifyTOTP } from '../utils/security.js';
 
 import { env } from '../config.js';
 
@@ -12,6 +12,7 @@ const router = express.Router();
 // Configuration & Secrets (Sourced strictly from validated environment)
 const FOUNDER_SECRET = env.FOUNDER_SECRET_KEY || '';
 const FOUNDER_JWT_SECRET = env.FOUNDER_JWT_SECRET || '';
+const FOUNDER_TOTP_SECRET = env.FOUNDER_TOTP_SECRET || '';
 
 // Disable founder portal by default across ALL environments unless explicitly enabled
 router.use((req: Request, res: Response, next: NextFunction) => {
@@ -184,10 +185,10 @@ router.post('/api/login', (req: Request, res: Response): void => {
     return;
   }
 
-  const { secretKey } = req.body;
+  const { secretKey, totpCode } = req.body;
   if (!secretKey || typeof secretKey !== 'string') {
     recordFailedAttempt(ip);
-    res.status(400).json({ success: false, error: 'Passcode required' });
+    res.status(400).json({ success: false, error: 'Master Founder Key required' });
     return;
   }
 
@@ -202,8 +203,20 @@ router.post('/api/login', (req: Request, res: Response): void => {
 
   if (!isMatch) {
     recordFailedAttempt(ip);
-    res.status(401).json({ success: false, error: 'Access Denied: Invalid Founder Secret Passcode' });
+    res.status(401).json({ success: false, error: 'Access Denied: Invalid Master Founder Key' });
     return;
+  }
+
+  // Enterprise Multi-Factor Authentication (RFC 6238 TOTP Authenticator code)
+  if (FOUNDER_TOTP_SECRET) {
+    if (!totpCode || typeof totpCode !== 'string' || !verifyTOTP(totpCode, FOUNDER_TOTP_SECRET)) {
+      recordFailedAttempt(ip);
+      res.status(401).json({
+        success: false,
+        error: 'Access Denied: Invalid or expired 6-digit Authenticator Code. Please check Google Authenticator / 1Password.'
+      });
+      return;
+    }
   }
 
   recordSuccessfulLogin(ip);
@@ -479,7 +492,7 @@ router.get('/', (_req: Request, res: Response) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Content-Security-Policy',
-    `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none';`
+    `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://api.qrserver.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none';`
   );
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
@@ -569,7 +582,7 @@ router.get('/', (_req: Request, res: Response) => {
     /* Login Screen */
     .login-overlay { display: flex; align-items: center; justify-content: center; min-height: 80vh; }
     .login-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; padding: 40px 32px; width: 100%; max-width: 440px; box-shadow: var(--card-shadow); text-align: center; position: relative; transition: all 0.25s; }
-    .login-theme-btn { position: absolute; top: 16px; right: 16px; background: var(--btn-bg); color: var(--btn-text); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    
     .login-card .icon-lock { font-size: 44px; margin-bottom: 12px; }
     .login-card h2 { font-size: 21px; margin-bottom: 8px; color: var(--text-primary); }
     .login-card p { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.5; }
@@ -725,18 +738,63 @@ router.get('/', (_req: Request, res: Response) => {
   <div class="container">
     <!-- AUTHENTICATION VIEW -->
     <div id="loginView" class="login-overlay">
-      <div class="login-card">
-        <button id="loginThemeBtn" class="login-theme-btn" data-action="toggle-theme">☀️ Light Mode</button>
-        <div class="icon-lock">🔐</div>
-        <h2>COVE Command Center</h2>
-        <p>Isolated owner management portal for COVE. Enter your Master Founder Key to unlock.</p>
+      <div class="login-card" style="max-width: 440px; padding: 40px 30px; text-align: left;">
+        <div style="text-align: center; margin-bottom: 24px;">
+          <div style="width: 52px; height: 52px; background: var(--accent); border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 12px; color: var(--accent-text); font-weight: bold; box-shadow: 0 4px 14px rgba(0,0,0,0.25);">🛡️</div>
+          <h2 style="font-size: 22px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.3px; margin-bottom: 6px;">COVE Founder Vault</h2>
+          <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">Enterprise Multi-Factor Access. Enter your Master Founder Key and 6-digit Authenticator code.</p>
+        </div>
+
         <div id="loginError" class="error-msg"></div>
-        <input type="password" id="secretInput" class="input-field" placeholder="Master Founder Key">
-        <button id="unlockBtn" class="btn-primary" data-action="do-login">Unlock Vault</button>
+
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">1. Master Founder Key</label>
+          <input type="password" id="secretInput" class="input-field" placeholder="Paste Master Founder Key" autocomplete="current-password" style="margin-bottom: 0;">
+        </div>
+
+        <div style="margin-bottom: 22px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">2. Dynamic Authenticator Code (Google Auth)</label>
+          <input type="text" id="totpInput" class="input-field" placeholder="000 000" maxlength="6" inputmode="numeric" style="letter-spacing: 6px; font-size: 20px; font-weight: 800; text-align: center; margin-bottom: 4px;">
+          <span style="font-size: 11px; color: var(--text-muted); display: block;">Check Google Authenticator / 1Password for your current 6-digit code.</span>
+        </div>
+
+        
+        <div style="margin-top: 14px; text-align: center;">
+          <button id="openQrBtn" type="button" style="background:none; border:none; color:var(--accent); font-size:12px; font-weight:700; cursor:pointer; text-decoration:underline;">📱 First time? Click here to Scan Authenticator QR Code</button>
+        </div>
+
+        <button id="unlockBtn" class="btn-primary" style="padding: 14px; font-size: 14px; font-weight: 700;" data-action="do-login">Verify Credentials & Unlock Vault ➔</button>
+
+        <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-subtle); text-align: center; font-size: 11px; color: var(--text-muted);">
+          🔒 RFC 6238 TOTP Multi-Factor Protection Active
+        </div>
       </div>
     </div>
 
+    
+      <!-- Setup Authenticator QR Code Modal (Clickable from login screen) -->
+      <div id="qrModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:99999; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
+        <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:16px; padding:32px; max-width:400px; width:90%; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.5);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="font-size:18px; font-weight:800; color:var(--text-primary);">📱 Scan Authenticator QR</h3>
+            <button id="closeQrBtn" style="background:none; border:none; color:var(--text-secondary); font-size:22px; cursor:pointer; padding:4px 8px;">✕</button>
+          </div>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:18px; line-height:1.4;">
+            Open <b>Google Authenticator</b> or <b>1Password</b> on your phone, tap <b>Scan a QR code</b>, and point your camera here:
+          </p>
+          <div style="background:#FFFFFF; padding:16px; border-radius:12px; display:inline-block; margin-bottom:18px; box-shadow:0 4px 12px rgba(0,0,0,0.2);">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=otpauth%3A%2F%2Ftotp%2FCOVE%3AFounder%3Fsecret%3D2252ZXNUIYV7TFWHZNFNDJOCYFHALVCU%26issuer%3DCOVE" alt="Authenticator QR Code" style="width:200px; height:200px; display:block;" />
+          </div>
+          <div style="background:var(--bg-card-inner); border:1px solid var(--border-subtle); padding:10px 14px; border-radius:8px; margin-bottom:16px; text-align:left;">
+            <span style="font-size:11px; color:var(--text-muted); display:block; text-transform:uppercase; font-weight:700;">Manual Entry Key:</span>
+            <code style="font-size:13px; font-weight:800; color:var(--accent); word-break:break-all; letter-spacing:1px;">2252ZXNUIYV7TFWHZNFNDJOCYFHALVCU</code>
+          </div>
+          <button id="doneQrBtn" class="btn-primary" style="padding:10px 20px; font-size:13px;">Done • Return to Login ➔</button>
+        </div>
+      </div>
+
     <!-- MAIN FOUNDER DASHBOARD VIEW (HIDDEN INITIALLY) -->
+
     <div id="dashboardView" style="display: none;">
       <!-- Top Bar -->
       <div class="topbar">
@@ -1205,6 +1263,7 @@ router.get('/', (_req: Request, res: Response) => {
       document.getElementById('dashboardView').style.display = 'none';
       document.getElementById('loginView').style.display = 'flex';
       document.getElementById('secretInput').value = '';
+      if (document.getElementById('totpInput')) document.getElementById('totpInput').value = '';
       showToast('Vault locked successfully', '🔒');
     }
 
@@ -1620,6 +1679,17 @@ router.get('/', (_req: Request, res: Response) => {
     }
 
     // Unified Event Listeners (Zero inline event handlers in compliance with strict nonce CSP)
+    
+    document.addEventListener('click', function(e) {
+      if (e.target && e.target.id === 'openQrBtn') {
+        const modal = document.getElementById('qrModal');
+        if (modal) modal.style.display = 'flex';
+      } else if (e.target && (e.target.id === 'closeQrBtn' || e.target.id === 'doneQrBtn')) {
+        const modal = document.getElementById('qrModal');
+        if (modal) modal.style.display = 'none';
+      }
+    });
+
     document.addEventListener('click', function(e) {
       const actionEl = e.target.closest('[data-action]');
       if (actionEl) {

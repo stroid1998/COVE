@@ -13,11 +13,11 @@ import { THEME_PALETTES, CAPACITY_METAPHORS } from '../constants/theme';
 import { ThemeMode, CapacityMetaphor } from '../types';
 
 export const OnboardingScreen: React.FC = () => {
-  const { themeMode, setThemeMode, completeOnboarding, setActiveScreen } = useCapacityStore();
+  const { user, themeMode, setThemeMode, completeOnboarding, setActiveScreen } = useCapacityStore();
   const colors = THEME_PALETTES[themeMode];
 
   const [step, setStep] = useState<number>(1);
-  const [name, setName] = useState<string>('');
+  const [name, setName] = useState<string>(user?.name || '');
   const [selectedTheme, setSelectedTheme] = useState<ThemeMode>(themeMode);
   const [selectedMetaphor, setSelectedMetaphor] = useState<CapacityMetaphor>('SPOONS');
   const [isAdultConfirmed, setIsAdultConfirmed] = useState<boolean>(false);
@@ -42,20 +42,37 @@ export const OnboardingScreen: React.FC = () => {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Clean Progress Row (3 Steps) */}
-        <View style={styles.progressRow}>
-          {[1, 2, 3].map((s) => (
+        {/* Connected Progress Line (3 Steps) */}
+        <View style={styles.progressContainer}>
+          <View style={[styles.progressLineTrack, { backgroundColor: colors.border }]}>
             <View
-              key={s}
               style={[
-                styles.progressBar,
+                styles.progressLineFill,
                 {
-                  backgroundColor: s <= step ? colors.accent : colors.border,
-                  flex: 1
+                  backgroundColor: colors.accent,
+                  width: step === 1 ? '33.3%' : step === 2 ? '66.6%' : '100%'
                 }
               ]}
             />
-          ))}
+          </View>
+          <View style={styles.progressStepsRow}>
+            {[1, 2, 3].map((s) => (
+              <View
+                key={s}
+                style={[
+                  styles.stepDot,
+                  {
+                    backgroundColor: s <= step ? colors.accent : colors.background,
+                    borderColor: s <= step ? colors.accent : colors.border
+                  }
+                ]}
+              >
+                <Text style={[styles.stepDotText, { color: s <= step ? '#FFFFFF' : colors.textMuted }]}>
+                  {s}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
 
         {/* Step 1: Welcome & Name */}
@@ -88,6 +105,9 @@ export const OnboardingScreen: React.FC = () => {
                 onChangeText={setName}
                 autoFocus
               />
+              <Text style={[styles.inputHelperText, { color: colors.textSecondary }]}>
+                We will use this to address you gently in your morning energy check-ins.
+              </Text>
             </View>
 
             {/* Quick link to login if already an existing user */}
@@ -293,7 +313,7 @@ export const OnboardingScreen: React.FC = () => {
             disabled={!canProceed}
           >
             <Text style={styles.primaryBtnText}>
-              {step === 3 ? 'Enter Cove' : 'Continue'}
+              {step === 3 ? 'Complete Setup & Open Timeline' : step === 1 ? 'Save Name & Continue →' : 'Set Energy Model & Continue →'}
             </Text>
           </TouchableOpacity>
 
@@ -324,14 +344,41 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center'
   },
-  progressRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 24
+  progressContainer: {
+    position: 'relative',
+    marginBottom: 28,
+    paddingHorizontal: 8
   },
-  progressBar: {
-    height: 4,
-    borderRadius: 2
+  progressLineTrack: {
+    position: 'absolute',
+    top: 14,
+    left: 20,
+    right: 20,
+    height: 3,
+    borderRadius: 1.5,
+    overflow: 'hidden'
+  },
+  progressLineFill: {
+    height: '100%',
+    borderRadius: 1.5
+  },
+  progressStepsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  stepDot: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2
+  },
+  stepDotText: {
+    fontSize: 12,
+    fontWeight: '800'
   },
   stepBox: {
     marginBottom: 28
@@ -365,6 +412,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 16,
     fontSize: 16
+  },
+  inputHelperText: {
+    fontSize: 12,
+    marginTop: 6,
+    lineHeight: 16
   },
   loginShortcutRow: {
     flexDirection: 'row',

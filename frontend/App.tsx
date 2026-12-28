@@ -37,6 +37,14 @@ export default function App(): React.JSX.Element {
     initializeApp();
   }, [initializeApp]);
 
+  useEffect(() => {
+    if (!statusBanner) return;
+    const timer = setTimeout(() => {
+      setStatusBanner(null);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [statusBanner, setStatusBanner]);
+
   const isFullscreenFlow = activeScreen === 'onboarding' || activeScreen === 'auth';
 
   return (

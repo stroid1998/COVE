@@ -17,6 +17,7 @@ import { parseTaskLocally, isThirdPartyErrand } from './localParser';
 import { Task } from '../types';
 import { getUserLocalDateStr } from '../../../backend/src/utils/dateUtils';
 import { getLogicalDateString } from '../utils/dateUtils';
+import { handleOutboxItemError } from './outboxProcessor';
 
 let totalTests = 0;
 let passedTests = 0;

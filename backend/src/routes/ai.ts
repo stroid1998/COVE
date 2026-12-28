@@ -134,10 +134,10 @@ router.post('/parse-task', validateBody(parseAiTaskSchema), async (req: Authenti
 router.post('/breakdown-task', validateBody(breakdownTaskSchema), async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { title, category } = req.body;
-    const { sanitized } = sanitizeSensitivePrompt(title);
+    const { sanitized, hadSensitiveContent } = sanitizeSensitivePrompt(title);
     let steps: string[] = [];
 
-    if (env.ENABLE_CLOUD_AI !== 'true') {
+    if (hadSensitiveContent || env.ENABLE_CLOUD_AI !== 'true') {
       steps = breakdownTaskWithLocalRules(title, category);
     } else {
       try {
