@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import prisma from '../db/prisma.js';
+import { Prisma } from '@prisma/client';
 import { authenticate, requireAccount, AuthenticatedRequest } from '../middleware/auth.js';
 import { z } from 'zod';
 import { getUserLocalDateStr, getUserNineAmUtc } from '../utils/dateUtils.js';
@@ -72,7 +73,7 @@ router.get('/', async (req: AuthenticatedRequest, res) => {
     const userId = req.user!.id;
     const { timelineOnly, plannedDate } = req.query;
 
-    const whereClause: any = { userId };
+    const whereClause: Prisma.TaskWhereInput = { userId };
     if (timelineOnly === 'true') {
       whereClause.startTime = { not: null };
     }
@@ -427,7 +428,7 @@ router.post('/hyperfocus', async (req: AuthenticatedRequest, res) => {
 
     await prisma.$transaction(async (tx) => {
       await tx.task.update({
-        where: { id: taskId },
+        where: { id: targetTask.id },
         data: { durationMinutes: nextDuration }
       });
 
@@ -549,7 +550,7 @@ router.patch('/:id', async (req: AuthenticatedRequest, res) => {
     }
 
     const raw = parseResult.data;
-    const data: any = {};
+    const data: Prisma.TaskUpdateInput = {};
     if (raw.title !== undefined) data.title = raw.title;
     if (raw.description !== undefined) data.description = raw.description;
     if (raw.category !== undefined) data.category = raw.category;

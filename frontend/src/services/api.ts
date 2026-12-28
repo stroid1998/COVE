@@ -256,10 +256,10 @@ export const CapacityApi = {
     });
   },
 
-  async triggerHyperfocus(taskId: string, extraMinutes: number = 15): Promise<{ success: boolean } | null> {
+  async triggerHyperfocus(taskId: string, extraMinutes: number = 15, timezoneOffsetMinutes?: number): Promise<{ success: boolean } | null> {
     return request<{ success: boolean }>('/tasks/hyperfocus', {
       method: 'POST',
-      body: JSON.stringify({ taskId, extraMinutes })
+      body: JSON.stringify({ taskId, extraMinutes, timezoneOffsetMinutes: timezoneOffsetMinutes ?? new Date().getTimezoneOffset() })
     });
   },
 

@@ -105,8 +105,8 @@ export const TopNavBar: React.FC = () => {
                 style={[
                   styles.desktopTabBtn,
                   {
-                    backgroundColor: isSelected ? '#9CAF88' : 'transparent',
-                    borderColor: isSelected ? '#232E1E' : 'transparent'
+                    backgroundColor: isSelected ? colors.accent : 'transparent',
+                    borderColor: isSelected ? colors.borderActive : 'transparent'
                   }
                 ]}
                 onPress={() => setActiveScreen(item.id)}
@@ -116,14 +116,14 @@ export const TopNavBar: React.FC = () => {
                 <Text
                   style={[
                     styles.desktopTabText,
-                    { color: isSelected ? '#232E1E' : colors.textPrimary }
+                    { color: isSelected ? '#FFFFFF' : colors.textPrimary }
                   ]}
                 >
                   {item.label}
                 </Text>
                 {typeof item.badge === 'number' && (
-                  <View style={styles.badgePill}>
-                    <Text style={styles.badgeText}>{item.badge}</Text>
+                  <View style={[styles.badgePill, { backgroundColor: isSelected ? '#FFFFFF' : colors.surfaceElevated }]}>
+                    <Text style={[styles.badgeText, { color: isSelected ? colors.textPrimary : colors.textPrimary }]}>{item.badge}</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -138,7 +138,7 @@ export const TopNavBar: React.FC = () => {
             style={[
               styles.actionPill,
               badDayMode
-                ? { backgroundColor: '#FDF2E9', borderColor: '#D98880' }
+                ? { backgroundColor: colors.surfaceElevated, borderColor: colors.warningSoft }
                 : { backgroundColor: colors.surfaceElevated, borderColor: colors.border }
             ]}
             onPress={toggleBadDayMode}
@@ -147,7 +147,7 @@ export const TopNavBar: React.FC = () => {
             <Text
               style={[
                 styles.actionPillText,
-                { color: badDayMode ? '#C0392B' : colors.textSecondary }
+                { color: badDayMode ? colors.warningSoft : colors.textSecondary }
               ]}
             >
               {badDayMode ? '🛡️ Bad Day (50%)' : '⚡ Normal'}
@@ -159,8 +159,8 @@ export const TopNavBar: React.FC = () => {
             style={[
               styles.actionPill,
               {
-                backgroundColor: ramStats.isExceeded ? '#FDEDEC' : colors.surfaceElevated,
-                borderColor: ramStats.isExceeded ? '#D98880' : colors.border
+                backgroundColor: colors.surfaceElevated,
+                borderColor: ramStats.isExceeded ? colors.warningSoft : colors.border
               }
             ]}
             onPress={() => setShowRamModal(true)}
@@ -169,7 +169,7 @@ export const TopNavBar: React.FC = () => {
             <Text
               style={[
                 styles.actionPillText,
-                { color: ramStats.isExceeded ? '#C0392B' : colors.textPrimary }
+                { color: ramStats.isExceeded ? colors.warningSoft : colors.textPrimary }
               ]}
             >
               {meta.symbol} {ramStats.usedRam}/{ramStats.totalBudget} {meta.unit}
@@ -178,11 +178,11 @@ export const TopNavBar: React.FC = () => {
 
           {/* AI Sparks Pill */}
           <TouchableOpacity
-            style={[styles.sparksPill, { backgroundColor: '#F4ECF7', borderColor: '#B5A6C9' }]}
+            style={[styles.sparksPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
             onPress={() => setShowPremiumModal(true)}
             activeOpacity={0.7}
           >
-            <Text style={styles.sparksPillText}>✨ {user.aiSparksRemaining}</Text>
+            <Text style={[styles.sparksPillText, { color: colors.textPrimary }]}>✨ {user.aiSparksRemaining}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -329,7 +329,7 @@ export const BottomTabBar: React.FC = () => {
               style={[
                 styles.mobileTabLabel,
                 {
-                  color: isSelected ? (themeMode === 'dark' ? '#C2D9A7' : '#556B2F') : colors.textSecondary,
+                  color: isSelected ? colors.accent : colors.textSecondary,
                   fontWeight: isSelected ? '700' : '500'
                 }
               ]}
@@ -456,7 +456,8 @@ const styles = StyleSheet.create({
   },
   actionPillText: {
     fontSize: 12,
-    fontWeight: '700'
+    fontWeight: '700',
+    fontVariant: ['tabular-nums']
   },
   sparksPill: {
     paddingVertical: 6,
@@ -512,7 +513,8 @@ const styles = StyleSheet.create({
   },
   mobileCapacityText: {
     fontSize: 11,
-    fontWeight: '700'
+    fontWeight: '700',
+    fontVariant: ['tabular-nums']
   },
 
   // Mobile Bottom Tab Bar Styles
@@ -525,11 +527,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingBottom: 14,
     borderTopWidth: 1,
-    elevation: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
     zIndex: 999
   },
   mobileTabItem: {

@@ -410,7 +410,7 @@ export const FocusScreen: React.FC = () => {
 
         <View style={styles.timerControlsRow}>
           <TouchableOpacity
-            style={[styles.timerBtn, { backgroundColor: isRunning ? '#D99C78' : '#232E1E' }]}
+            style={[styles.timerBtn, { backgroundColor: isRunning ? colors.warningSoft : colors.accent }]}
             onPress={handleToggleTimer}
             accessibilityRole="button"
             accessibilityLabel={isRunning ? 'Pause Timer' : 'Start Focus Timer'}
@@ -764,7 +764,8 @@ const styles = StyleSheet.create({
   timerPillText: {
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.5
+    letterSpacing: 0.5,
+    fontVariant: ['tabular-nums']
   },
   presetsRow: {
     flexDirection: 'row',
@@ -782,7 +783,8 @@ const styles = StyleSheet.create({
   },
   presetBtnText: {
     fontSize: 12,
-    fontWeight: '700'
+    fontWeight: '700',
+    fontVariant: ['tabular-nums']
   },
   customTimerRow: {
     flexDirection: 'row',

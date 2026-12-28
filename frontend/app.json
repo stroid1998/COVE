@@ -18,6 +18,9 @@
       "buildNumber": "1",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "aps-environment": "production"
       }
     },
     "android": {
@@ -28,7 +31,11 @@
       },
       "package": "com.cove.planner",
       "versionCode": 1,
-      "permissions": ["VIBRATE"]
+      "permissions": [
+        "VIBRATE",
+        "RECEIVE_BOOT_COMPLETED",
+        "SCHEDULE_EXACT_ALARM"
+      ]
     },
     "extra": {
       "eas": {

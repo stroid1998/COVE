@@ -135,8 +135,8 @@ export const AuthScreen: React.FC = () => {
   const getSubtitle = () => {
     if (mode === 'forgot') return 'Reset your password securely';
     if (mode === 'verify_otp') return 'Enter the 6-digit code sent to your inbox';
-    if (mode === 'signup') return 'Create your calm account';
-    return 'Welcome back to your safe space';
+    if (mode === 'signup') return 'Create an account to synchronize your private schedule across devices';
+    return 'Sign in to access your synchronized schedule';
   };
 
   return (
@@ -310,7 +310,7 @@ export const AuthScreen: React.FC = () => {
                   ? 'Reset Password'
                   : mode === 'signup'
                   ? 'Create Account'
-                  : 'Sign In'}
+                  : 'Sign In to Cove'}
               </Text>
             )}
           </TouchableOpacity>

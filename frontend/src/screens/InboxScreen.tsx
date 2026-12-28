@@ -193,10 +193,10 @@ export const InboxScreen: React.FC = () => {
               setSearchQuery('');
             }}
             accessibilityRole="button"
-            accessibilityLabel="Reset all filters"
+            accessibilityLabel="Clear all active filters"
           >
             <Text style={[styles.resetFiltersBtnText, { color: colors.accent }]}>
-              ✕ Reset Filters
+              ✕ Clear All Filters
             </Text>
           </TouchableOpacity>
         )}
@@ -243,6 +243,27 @@ export const InboxScreen: React.FC = () => {
           <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
             No parked tasks match "{searchQuery}".
           </Text>
+          <View style={styles.zeroStateChipsRow}>
+            <Text style={[styles.zeroStateChipsLead, { color: colors.textMuted }]}>Try quick filters:</Text>
+            <TouchableOpacity
+              style={[styles.zeroSearchChip, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+              onPress={() => setSearchQuery('water')}
+            >
+              <Text style={[styles.zeroSearchChipText, { color: colors.textPrimary }]}>💧 water</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.zeroSearchChip, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+              onPress={() => setSearchQuery('meds')}
+            >
+              <Text style={[styles.zeroSearchChipText, { color: colors.textPrimary }]}>💊 meds</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.zeroSearchChip, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+              onPress={() => setSearchQuery('email')}
+            >
+              <Text style={[styles.zeroSearchChipText, { color: colors.textPrimary }]}>📧 email</Text>
+            </TouchableOpacity>
+          </View>
           <TouchableOpacity
             style={[styles.emptyActionBtn, { backgroundColor: colors.accent }]}
             onPress={() => setSearchQuery('')}
@@ -656,5 +677,27 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     marginTop: 2
+  },
+  zeroStateChipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+    marginTop: 8,
+    marginBottom: 14,
+    justifyContent: 'center'
+  },
+  zeroStateChipsLead: {
+    fontSize: 12
+  },
+  zeroSearchChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1
+  },
+  zeroSearchChipText: {
+    fontSize: 12,
+    fontWeight: '600'
   }
 });

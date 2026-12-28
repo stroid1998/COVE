@@ -76,14 +76,14 @@ export const StatsScreen: React.FC = () => {
       </View>
 
       {/* Hero XP Card */}
-      <View style={[styles.xpHeroCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
+      <View style={[styles.xpHeroCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.accent }]}>
         <View style={styles.xpCircle}>
           <Text style={[styles.xpValue, { color: colors.textPrimary }]}>{user.xpPoints}</Text>
           <Text style={[styles.xpUnit, { color: colors.textMuted }]}>LIFETIME XP</Text>
         </View>
         <View style={styles.xpDetails}>
           <Text style={[styles.xpHeadline, { color: colors.textPrimary }]}>
-            Permanent Experience
+            Permanent Cognitive Restored XP
           </Text>
           <Text style={[styles.xpPromise, { color: colors.textSecondary }]}>
             Every completed task rewards XP based on cognitive load. Unlike rigid streaks, this number NEVER drops to zero if you need time to rest.
@@ -194,9 +194,9 @@ const styles = StyleSheet.create({
   },
   xpHeroCard: {
     flexDirection: 'row',
-    padding: 16,
+    padding: 20,
     borderRadius: 14,
-    borderWidth: 1,
+    borderWidth: 2,
     alignItems: 'center',
     gap: 16,
     flexWrap: 'wrap',
@@ -212,9 +212,10 @@ const styles = StyleSheet.create({
     padding: 6
   },
   xpValue: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '800',
-    color: '#232E1E'
+    color: '#232E1E',
+    fontVariant: ['tabular-nums']
   },
   xpUnit: {
     fontSize: 9,
@@ -227,8 +228,8 @@ const styles = StyleSheet.create({
     minWidth: 200
   },
   xpHeadline: {
-    fontSize: 16,
-    fontWeight: '700'
+    fontSize: 18,
+    fontWeight: '800'
   },
   xpPromise: {
     fontSize: 12,
@@ -242,7 +243,8 @@ const styles = StyleSheet.create({
   },
   statItem: {
     fontSize: 12,
-    fontWeight: '600'
+    fontWeight: '600',
+    fontVariant: ['tabular-nums']
   },
   section: {
     paddingTop: 16,
@@ -285,7 +287,8 @@ const styles = StyleSheet.create({
   },
   catPercent: {
     fontSize: 12,
-    fontWeight: '600'
+    fontWeight: '600',
+    fontVariant: ['tabular-nums']
   },
   barTrack: {
     height: 8,

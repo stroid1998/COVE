@@ -280,12 +280,6 @@ export const useCapacityStore = create<CapacityState>()(
               isLoading: false,
               activeScreen: get().isOnboarded ? get().activeScreen : 'onboarding'
             });
-            try {
-              const ann = await CapacityApi.getPublicAnnouncement();
-              if (ann && ann.announcement && !get().statusBanner) {
-                set({ statusBanner: ann.announcement });
-              }
-            } catch {}
             return;
           }
 
@@ -654,8 +648,8 @@ export const useCapacityStore = create<CapacityState>()(
         set({
           user: DEFAULT_USER,
           tasks: restoredGuestTasks,
-          outbox: [],
-          deadLetterQueue: [],
+          outbox: get().outbox,
+          deadLetterQueue: get().deadLetterQueue,
           isAuthenticated: false,
           activeScreen: 'auth',
           statusBanner: 'Signed out securely'
@@ -1008,7 +1002,24 @@ export const useCapacityStore = create<CapacityState>()(
         });
 
         if (state.isAuthenticated) {
-          CapacityApi.updateTask(taskId, updates).catch(() => {});
+          try {
+            const res = await CapacityApi.updateTask(taskId, updates);
+            if (!res) throw new Error('Update failed or offline');
+          } catch {
+            set((prev) => ({
+              outbox: [
+                ...prev.outbox,
+                {
+                  id: `outbox-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                  userId: prev.user.id,
+                  type: 'UPDATE',
+                  taskId,
+                  payload: updates,
+                  timestamp: Date.now()
+                }
+              ]
+            }));
+          }
         }
       },
 
