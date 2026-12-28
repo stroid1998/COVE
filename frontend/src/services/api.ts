@@ -103,6 +103,10 @@ export const CapacityApi = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       });
+      if (res.status === 403) {
+        const body = await res.json();
+        throw Object.assign(new Error(body.error), { status: 403 });
+      }
       if (!res.ok) return null;
       const data = await res.json();
       if (data.token) {
@@ -110,6 +114,7 @@ export const CapacityApi = {
       }
       return data;
     } catch (e) {
+      if ((e as any)?.status === 403) throw e;
       console.warn('[CoveApi] Login error:', e);
       return null;
     }
@@ -125,6 +130,10 @@ export const CapacityApi = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, name })
       });
+      if (res.status === 403) {
+        const body = await res.json();
+        throw Object.assign(new Error(body.error), { status: 403 });
+      }
       if (!res.ok) return null;
       const data = await res.json();
       if (data.token) {
@@ -315,6 +324,10 @@ export const CapacityApi = {
     try {
       const origin = API_BASE.replace(/\/api\/?$/, '');
       const res = await fetch(`${origin}/founder-vault/public/announcement`);
+      if (res.status === 403) {
+        const body = await res.json();
+        throw Object.assign(new Error(body.error), { status: 403 });
+      }
       if (!res.ok) return null;
       return await res.json();
     } catch {
